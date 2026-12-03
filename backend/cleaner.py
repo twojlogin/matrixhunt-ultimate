@@ -48,7 +48,7 @@ TRACKER_PATH_PREFIXES = (
 TRACKER_PATH_TOKENS = ("/pixel", "/beacon")
 
 STRIP_TAGS = {"script", "iframe", "object", "embed", "applet", "svg", "math",
-              "template", "style", "meta", "link", "base"}
+              "template", "style", "meta", "link", "base", "noscript"}
 # Form controls stay: logins must work through the proxy. The server never
 # stores submitted values - only Set-Cookie responses land in the host jar.
 FORM_TAGS = {"form", "input", "button", "select", "textarea", "label",
@@ -279,7 +279,6 @@ def clean_html(html, base_url, flt=None, token=None):
     block is recorded in the shared filter log with the exact rule + list.
     """
     from bs4 import BeautifulSoup
-    from filterlists import elog
 
     soup = BeautifulSoup(html, "html.parser")
     removed = 0

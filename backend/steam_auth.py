@@ -13,6 +13,17 @@ import calendar
 from urllib.parse import urlencode
 
 import requests
+from contextlib import contextmanager
+
+
+@contextmanager
+def _steam_http():
+    session = requests.Session()
+    session.trust_env = False
+    try:
+        yield session
+    finally:
+        session.close()
 
 STEAM_OPENID = "https://steamcommunity.com/openid/login"
 CLAIMED_RE = re.compile(r"^https://steamcommunity\.com/openid/id/(\d+)$")
@@ -62,7 +73,6 @@ def _dbg(msg):
 
 def verify_response(params, expected_host):
     """Validate an OpenID return against Steam. Returns steamid or None."""
-    import sys
     if params.get("openid.mode") != "id_res":
         _dbg(f"bad mode: {params.get('openid.mode')!r}")
         return None
@@ -89,8 +99,9 @@ def verify_response(params, expected_host):
     check = dict(params)
     check["openid.mode"] = "check_authentication"
     try:
-        r = requests.post(STEAM_OPENID, data=check, timeout=15)
-        body = r.text
+        with _steam_http() as session:
+            r = session.post(STEAM_OPENID, data=check, timeout=15)
+            body = r.text
     except Exception as e:
         _dbg(f"check_authentication request failed: {e}")
         return None
@@ -103,12 +114,13 @@ def verify_response(params, expected_host):
 def fetch_persona(steamid):
     """Public profile name, keyless XML endpoint. None when private/failing."""
     try:
-        r = requests.get(f"https://steamcommunity.com/profiles/{steamid}/?xml=1",
-                         timeout=15, headers={"User-Agent": "MatrixHunt/2.0"})
-        if r.status_code != 200:
-            return None
-        m = re.search(r"<steamID><!\[CDATA\[(.*?)\]\]></steamID>", r.text)
-        return m.group(1) if m else None
+        with _steam_http() as session:
+            r = session.get(f"https://steamcommunity.com/profiles/{steamid}/?xml=1",
+                            timeout=15, headers={"User-Agent": "MatrixHunt/2.0"})
+            if r.status_code != 200:
+                return None
+            m = re.search(r"<steamID><!\[CDATA\[(.*?)\]\]></steamID>", r.text)
+            return m.group(1) if m else None
     except Exception:
         return None
 
@@ -119,13 +131,14 @@ def fetch_games_count(steamid):
     Returns (count, private): private is True when the profile hides games.
     """
     try:
-        r = requests.get(
-            f"https://steamcommunity.com/profiles/{steamid}/games/?tab=all&xml=1",
-            timeout=20, headers={"User-Agent": "MatrixHunt/2.0"})
-        if r.status_code != 200:
-            return None, True
-        if "<error>" in r.text[:500]:
-            return None, True
-        return len(re.findall(r"<game>", r.text)), False
+        with _steam_http() as session:
+            r = session.get(
+                f"https://steamcommunity.com/profiles/{steamid}/games/?tab=all&xml=1",
+                timeout=20, headers={"User-Agent": "MatrixHunt/2.0"})
+            if r.status_code != 200:
+                return None, True
+            if "<error>" in r.text[:500]:
+                return None, True
+            return len(re.findall(r"<game>", r.text)), False
     except Exception:
         return None, True

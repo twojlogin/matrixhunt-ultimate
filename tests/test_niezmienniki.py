@@ -21,7 +21,6 @@ import os
 import re
 import pathlib
 import sqlite3
-import subprocess
 import sys
 import time
 
@@ -301,3 +300,21 @@ def test_T3_f2p_w_opisie():
     ]
     przepuszczone = [o for o in opisy if not is_f2p_or_addon(o)]
     assert not przepuszczone, f"opis F2P przepuszczony: {przepuszczone}"
+
+
+# ================================================================ ROUTE AUTH
+def test_S7_mutating_routes_require_api_prefix():
+    """Każda trasa mutująca musi być pod /api/, bo middleware tokena
+    egzekwuje X-MH-Token tylko dla metod mutujących na ścieżkach /api/*."""
+    from main import app
+
+    mutating = {"POST", "PUT", "PATCH", "DELETE"}
+    bad = []
+    for route in app.routes:
+        methods = set(getattr(route, "methods", None) or [])
+        path = getattr(route, "path", None)
+        if not path or not (methods & mutating):
+            continue
+        if not path.startswith("/api/"):
+            bad.append(f"{sorted(methods & mutating)} {path}")
+    assert not bad, f"mutating routes outside /api/: {bad}"

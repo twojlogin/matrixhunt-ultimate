@@ -379,3 +379,16 @@ def test_clean_html_only_exposes_checked_image_proxy_urls():
     assert "127.0.0.1" not in html
     assert "javascript:" not in html.lower()
     assert "token=form-token" in html
+
+
+def test_clean_html_strips_noscript():
+    from cleaner import clean_html
+
+    html, removed, _ = clean_html(
+        '<p>ok</p><noscript><img src="https://evil.example/pixel.png">fallback</noscript>',
+        "https://shop.example/games",
+    )
+    assert "<noscript" not in html.lower()
+    assert "fallback" not in html
+    assert "evil.example" not in html
+    assert removed >= 1

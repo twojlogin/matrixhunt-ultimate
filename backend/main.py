@@ -17,7 +17,6 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from database import init_db, Offer, PriceHistory
-from sqlalchemy import text
 
 from scrapers.gamerpower import GamerpowerScraper
 from scrapers.epic import EpicScraper
