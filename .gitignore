@@ -42,3 +42,6 @@ __pycache__/
 #
 # Roboczy dokument z notatkami sesji: lokalne sciezki i niedokonczone mysli.
 CEL_NAPRAWCZY.md
+
+# Bootstrap/runtime artifacts
+.arek-bootstrap/

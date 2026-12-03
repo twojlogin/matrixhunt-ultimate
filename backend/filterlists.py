@@ -17,7 +17,6 @@ removeparam and other advanced modifiers (counted, never silently half-met).
 """
 import re
 import time
-import json
 import hashlib
 import threading
 from pathlib import Path

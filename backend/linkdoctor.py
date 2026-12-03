@@ -9,7 +9,6 @@ kazdy hop przez bramke SSRF cleaner.is_url_allowed), zero auto-pobierania,
 zero telemetrii. Kazde wywolanie sieci jest opt-in (uzytkownik pyta o link).
 """
 import datetime as _dt
-import re
 from urllib.parse import unquote, urljoin, urlparse
 
 from scrapers.base import DANGEROUS_EXT

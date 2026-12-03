@@ -10,11 +10,8 @@ Nic nie modyfikuje - tylko czyta i odpytuje uruchomiona aplikacje.
 """
 import json
 import re
-import socket
 import sqlite3
-import subprocess
 import sys
-import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -260,7 +257,6 @@ def v_wyciek():
     c, _ = get("/data/..%2Fmatrixhunt.db")
     check("traversal /data zablokowany", c == 404, str(c))
     # secret nie w odpowiedziach
-    import os
     for f_ in (".session_secret", ".app_settings.json"):
         p = BACKEND / f_
         if p.exists():
