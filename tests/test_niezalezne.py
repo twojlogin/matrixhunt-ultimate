@@ -228,12 +228,16 @@ def test_Q7_migracja_dodaje_kolumny_i_da_sie_powtorzyc(tmp_path):
 
 # ============================================================ Q8: martwe linki wewnętrzne
 _TLE = re.compile(r'href="(/[^"]*)"')
-_TRASY = re.compile(r'@app\.(?:get|post|delete|api_route)\("([^"]+)"')
+_TRASY = re.compile(r'@(?:app|router)\.(?:get|post|delete|api_route)\("([^"]+)"')
 
 
 def _trasy_backendu():
     from database import init_db  # noqa (import dla spójności ścieżek)
     tekst = (ROOT / "backend" / "main.py").read_text(encoding="utf-8")
+    routes_dir = ROOT / "backend" / "routes"
+    if routes_dir.exists():
+        for f in sorted(routes_dir.glob("*.py")):
+            tekst += "\n" + f.read_text(encoding="utf-8")
     return set(_TRASY.findall(tekst))
 
 
@@ -266,6 +270,10 @@ def test_Q8_kazdy_link_wewnetrzny_ma_trase():
 def test_Q8_celem_FileResponse_jest_prawdziwy_plik():
     r = re.compile(r'(FRONTEND_DIR|TOOLS_DIR)\s*/\s*"([^"]+)"')
     tekst = (ROOT / "backend" / "main.py").read_text(encoding="utf-8")
+    routes_dir = ROOT / "backend" / "routes"
+    if routes_dir.exists():
+        for f in sorted(routes_dir.glob("*.py")):
+            tekst += "\n" + f.read_text(encoding="utf-8")
     brak = []
     for katalog, nazwa in r.findall(tekst):
         base = ROOT / ("frontend" if katalog == "FRONTEND_DIR" else "tools")
