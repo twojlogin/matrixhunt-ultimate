@@ -85,9 +85,27 @@ app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="frontend-st
 
 try:
     from routes.pages import router as pages_router
+    from routes.db_api import router as db_router
+    from routes.settings_api import router as settings_router
+    from routes.vault_api import router as vault_router
+    from routes.diagnostics_api import router as diagnostics_router
+    from routes.sessions_api import router as sessions_router
+    from routes.offers_api import router as offers_router
 except Exception:
     from backend.routes.pages import router as pages_router
+    from backend.routes.db_api import router as db_router
+    from backend.routes.settings_api import router as settings_router
+    from backend.routes.vault_api import router as vault_router
+    from backend.routes.diagnostics_api import router as diagnostics_router
+    from backend.routes.sessions_api import router as sessions_router
+    from backend.routes.offers_api import router as offers_router
 app.include_router(pages_router)
+app.include_router(db_router)
+app.include_router(settings_router)
+app.include_router(vault_router)
+app.include_router(diagnostics_router)
+app.include_router(sessions_router)
+app.include_router(offers_router)
 # /data is NOT a blanket static mount. Only selected catalogues are exposed.
 _PUBLIC_DATA = tuple(PUBLIC_DATA_PATHS.keys())
 _DATA_PATHS = PUBLIC_DATA_PATHS
@@ -177,152 +195,6 @@ def load_seed_catalog():
 
 
 MAX_OFFERS_LIMIT = 1000
-
-
-@app.get("/api/offers")
-async def get_offers(source: str = None, search: str = None, limit: int = 1000,
-                     nsfw: int = 0):
-    # Unbounded limit meant ?limit=1000000000 pulled the whole table into a
-    # JSON list; filterlog and db_rows already clamp, this one did not.
-    limit = max(1, min(int(limit), MAX_OFFERS_LIMIT))
-    session = SessionFactory()
-    try:
-        query = session.query(Offer).filter(Offer.is_active == True)
-        if not int(nsfw or 0):
-            # Treści 18+ tylko na wyraźne żądanie (?nsfw=1 po bramce wieku
-            # w UI). Default milczy, żeby przypadkowy rzut oka na API/RSS
-            # nie pokazywał dorosłych tytułów. isnot(True) łapie też NULL
-            # ze starych wierszy sprzed kolumny.
-            query = query.filter(Offer.is_adult.isnot(True))
-        if source:
-            query = query.filter(Offer.source == source)
-        if search:
-            # Escape LIKE wildcards, otherwise a search for "_" matches every
-            # row and "%" is a full table scan.
-            pattern = (search.replace("\\", "\\\\")
-                              .replace("%", r"\%")
-                              .replace("_", r"\_"))
-            query = query.filter(Offer.title.ilike(f"%{pattern}%"))
-        # LIMIT w SQL przed sklejaniem obcinałby losowy podzbiór bliźniaków.
-        # Przy setkach wierszy taniej dobrać w pamięci i przyciąć po mergu.
-        offers = _merge_twins([
-            offer for offer in query.order_by(Offer.created_at.desc()).all()
-            if _safe_offer_url(offer.url)
-        ])[:limit]
-        return [
-            {
-                  "id": o.id, "title": o.title, "url": o.url, "price": o.price,
-                  "price_claim": o.price_claim,
-                  "price_source": o.price_source,
-                  "price_checked": o.price_checked.isoformat() if o.price_checked else None,
-                  "original_price": o.original_price, "category": o.category,
-                "source": o.source, "description": o.description,
-                "image_url": o.image_url, "requires_login": o.requires_login,
-                "has_adfly": o.has_adfly, "has_captcha": o.has_captcha,
-                "is_adult": o.is_adult,
-                "created_at": o.created_at.isoformat() if o.created_at else "",
-            }
-            for o in offers
-        ]
-    finally:
-        session.close()
-
-
-@app.get("/api/price-changes")
-async def price_changes(limit: int = 30):
-    """Ostatnie zmiany cen, najnowsze pierwsze.
-
-    To jedyne miejsce, gdzie widac, ze cena sie zmienila — oferta trzyma
-    tylko biezaca wartosc. Bez ruchu sieciowego: czyta to, co zapisal scrape.
-    """
-    limit = max(1, min(int(limit), 200))
-    session = SessionFactory()
-    try:
-        rows = (session.query(PriceHistory, Offer)
-                .join(Offer, Offer.id == PriceHistory.offer_id)
-                .order_by(PriceHistory.seen_at.desc())
-                .limit(limit).all())
-        rows = [(history, offer) for history, offer in rows
-                if _safe_offer_url(offer.url)]
-        return {"count": len(rows), "changes": [
-            {"offer_id": h.offer_id, "title": o.title, "source": o.source,
-             "url": o.url, "price": o.price, "price_claim": h.price_claim,
-             "price_source": h.price_source,
-             "seen_at": h.seen_at.isoformat() if h.seen_at else None}
-            for h, o in rows
-        ]}
-    finally:
-        session.close()
-
-
-@app.get("/api/stats")
-async def get_stats():
-    session = SessionFactory()
-    try:
-        active = session.query(Offer).filter(Offer.is_active == True).count()
-        visible_offers = _merge_twins(
-            session.query(Offer)
-            .filter(Offer.is_active == True, Offer.is_adult.isnot(True))
-            .all())
-        total = len(visible_offers)
-        sources = {}
-        for offer in visible_offers:
-            sources[offer.source] = sources.get(offer.source, 0) + 1
-        # Ile cen jest zmierzonych, ile tylko zgloszonych, a ile wcale.
-        # Strona glowna pokazuje te trzy liczby osobno, bo "darmowe" bez
-        # informacji, kto to sprawdzil, jest tym samym klamstwem co kiedys.
-        measured = sum((o.price_source or "").startswith("api:")
-                       for o in visible_offers)
-        claimed = sum((o.price_source or "").startswith("listing:")
-                      for o in visible_offers)
-        return {
-            "total": total, "active": active,
-            "sources": sources,
-            "price_measured": measured,
-            "price_claimed": claimed,
-            "price_unknown": total - measured - claimed,
-            "last_update": datetime.now(timezone.utc).isoformat(),
-        }
-    finally:
-        session.close()
-
-
-@app.post("/api/scrape")
-async def trigger_scrape():
-    wynik = await guarded_scrape()
-    if wynik is None:
-        return JSONResponse({"status": "busy", "detail": "scrape already running"}, status_code=409)
-    new, updated = wynik
-    return {"status": "ok", "new": new, "updated": updated}
-
-
-@app.get("/api/favorites")
-async def get_favorites():
-    return {"favorites": []}
-
-
-
-
-
-
-
-
-
-@app.get("/api/specimens")
-async def specimens_list(limit: int = 200):
-    """Okazy ataków (najnowsze pierwsze) + zestawienie. Tylko loopback."""
-    import specimens
-    return {"stats": specimens.stats(),
-            "items": specimens.tail(limit=max(1, min(limit, 1000)))}
-
-
-@app.get("/api/linkcheck")
-async def linkcheck(url: str):
-    """Werdykt dla adresu (link doctor). Nie pobiera treści strony. Loopback."""
-    import linkdoctor
-    return await asyncio.to_thread(linkdoctor.check_url, url)
-
-
 
 
 @app.api_route("/api/clean", methods=["GET", "POST"])
@@ -559,143 +431,6 @@ def _same_url_origin(first, second):
 
 
 
-@app.get("/api/sessions")
-async def sessions_list():
-    """Which external sites hold a cookie session. Counts only, no values."""
-    from sessions import list_sessions
-    return list_sessions()
-
-
-@app.delete("/api/sessions/{host}")
-async def sessions_forget(host: str):
-    """Wipe one site's cookies = log that site out. Others untouched."""
-    from sessions import forget_host
-    if not re.fullmatch(r"[A-Za-z0-9.-]{1,100}", host):
-        raise HTTPException(status_code=400, detail="bad host")
-    return {"forgotten": forget_host(host.lower()), "host": host.lower()}
-
-
-@app.delete("/api/sessions")
-async def sessions_forget_all():
-    from sessions import forget_all
-    return {"forgotten_sites": forget_all()}
-
-
-@app.get("/api/sessions-ephemeral")
-async def sessions_ephemeral_list():
-    """Sesje ulotne (RAM): co żyje w tej chwili. Liczniki, nie wartości."""
-    from sessions import list_ephemeral
-    return {"ephemeral": list_ephemeral()}
-
-
-@app.delete("/api/sessions-ephemeral")
-async def sessions_ephemeral_forget_all():
-    """Wyczyść WSZYSTKIE sesje ulotne z RAM. Dysk i tak jest nietknięty."""
-    from sessions import forget_ephemeral_all
-    return {"forgotten_ephemeral": forget_ephemeral_all()}
-
-
-@app.delete("/api/sessions-ephemeral/{host}")
-async def sessions_ephemeral_forget(host: str):
-    """Wyczyść ulotną sesję jednego hosta z RAM."""
-    from sessions import forget_ephemeral
-    if not re.fullmatch(r"[A-Za-z0-9.-]{1,100}", host):
-        raise HTTPException(status_code=400, detail="bad host")
-    return {"forgotten": forget_ephemeral(host.lower()), "host": host.lower()}
-
-
-@app.get("/api/filterlists")
-async def filterlists_status():
-    """Subscription lists: rule counts, last update, on/off state, custom lists."""
-    from filterlists import get_engine, custom_engine, custom_file_id, LISTS
-    from settings_store import read_settings
-    eng = get_engine()
-    settings = read_settings()
-    enabled = settings.get("filter_lists", {})
-    cent = custom_engine(settings)
-    custom_n = len([l for l in (settings.get("custom_rules") or "").splitlines()
-                    if l.strip() and not l.strip().startswith("!")])
-    return {
-        "filters_enabled": bool(settings.get("filters_enabled", True)),
-        "lists": [
-            {"id": lid, "name": meta["name"], "url": meta["url"],
-             "enabled": bool(enabled.get(lid, True)),
-             "rules": eng.stats.get(lid, {}).get("network", 0),
-             "exceptions": eng.stats.get(lid, {}).get("exceptions", 0),
-             "updated": eng.loaded.get(lid, {}).get("updated", 0),
-             "error": eng.loaded.get(lid, {}).get("error")}
-            for lid, meta in LISTS.items()],
-        "custom_lists": [
-            {"id": custom_file_id(lst["url"]), "name": lst.get("name", ""),
-             "url": lst["url"], "enabled": bool(lst.get("enabled", True)),
-             "rules": cent.stats.get(custom_file_id(lst["url"]), {}).get("network", 0),
-             "updated": cent.loaded.get(custom_file_id(lst["url"]), {}).get("updated", 0)}
-            for lst in settings.get("custom_lists", [])],
-        "custom_rules": custom_n}
-
-
-@app.post("/api/filterlists/refresh")
-async def filterlists_refresh():
-    """Force re-download of all subscription lists (built-in + custom)."""
-    def _work():
-        from filterlists import reset_engine, get_engine, download_custom_lists
-        reset_engine()
-        eng = get_engine()
-        errors = {lid: v.get("error") for lid, v in eng.loaded.items()
-                  if v.get("error")}
-        errors.update(download_custom_lists())
-        return {"lists": len(eng.loaded), "errors": errors}
-    return await asyncio.to_thread(_work)
-
-
-@app.get("/api/filterlog")
-async def filterlog(host: str = "", limit: int = 100):
-    """What got blocked, where, by which exact rule. Newest last."""
-    from filterlists import elog
-    return elog.tail(limit=max(1, min(limit, 500)), host=host or None)
-
-
-IMG_MAX = 5 * 1024 * 1024
-IMG_MAGIC = {
-    b"\xff\xd8\xff": "image/jpeg",
-    b"\x89PNG\r\n\x1a\n": "image/png",
-    b"GIF87a": "image/gif",
-    b"GIF89a": "image/gif",
-    b"RIFF": "image/webp",  # + b"WEBP" at offset 8, checked below
-    b"\x00\x00\x01\x00": "image/x-icon",
-    b"BM": "image/bmp",
-}
-
-
-_HTML_MARKERS = (b"<script", b"<html", b"<iframe", b"<svg", b"<body",
-                 b"<?php", b"<object", b"<embed")
-
-
-def validate_image(blob, ctype):
-    """Magic-byte sniff. Returns media type or None. Kills polyglots:
-    HTML/JS served as .jpg must never reach the browser as an image
-    (mime-sniffing XSS) - hence strict magic + nosniff on serve.
-
-    Magic bytes alone are not enough: a valid PNG header followed by
-    <script> passed the header check, so a valid image carrying an HTML
-    payload is rejected too. No legitimate thumbnail contains these
-    markers, and nosniff stays as the second layer.
-    """
-    if not blob or len(blob) > IMG_MAX:
-        return None
-    low = blob[:4096].lower() + blob[-4096:].lower() if len(blob) > 8192 else blob.lower()
-    if any(m in low for m in _HTML_MARKERS):
-        return None
-    for magic, mime in IMG_MAGIC.items():
-        if blob.startswith(magic):
-            if magic == b"RIFF" and blob[8:12] != b"WEBP":
-                return None
-            if "image/" not in (ctype or "").lower() and ctype:
-                return None
-            return mime
-    return None
-
-
 @app.get("/api/img")
 async def img_proxy(url: str):
     """Image-only proxy for offer thumbnails. The browser never touches
@@ -768,229 +503,6 @@ def _img_sync_with_session(url, session):
     })
 
 
-@app.get("/api/vulncheck")
-async def vulncheck_cached():
-    """Last dependency audit (cached, zero traffic)."""
-    from vulncheck import cached_audit
-    return cached_audit()
-
-
-@app.post("/api/vulncheck")
-async def vulncheck_run():
-    """Run the dependency audit now. Manual trigger only - OSV + KEV stay
-    untouched until you click. May take ~30s (one OSV batch + KEV fetch)."""
-    import asyncio
-    from fastapi.responses import JSONResponse
-    from vulncheck import run_audit
-    report = await asyncio.to_thread(run_audit)
-    # A failed run is a failure, not a clean result. 200 with total:0 used to
-    # tell the dashboard "0 vulnerabilities" when OSV was unreachable.
-    if not report.get("ok", True):
-        return JSONResponse(report, status_code=502)
-    return report
-
-
-@app.get("/api/vault/status")
-async def vault_status():
-    """Locked? Which sensitive files exist and are they sealed?"""
-    from vault import vault, jar_fingerprint
-    from sessions import JAR_DIR
-    files = []
-    for p in [BASE_DIR / ".session_secret", BASE_DIR / ".app_settings.json"]:
-        if p.exists():
-            raw = p.read_bytes()
-            files.append({"file": p.name,
-                          "sealed": raw.startswith(b"VAULT1:"),
-                          "fp": jar_fingerprint(p)})
-    if JAR_DIR.exists():
-        for f in sorted(JAR_DIR.glob("*.json")):
-            raw = f.read_bytes()
-            files.append({"file": f"cookies/{f.name}",
-                          "sealed": raw.startswith(b"VAULT1:"),
-                          "fp": jar_fingerprint(f)})
-    return {"locked": vault.locked,
-            "env_key": bool(__import__("os").environ.get("MH_VAULT_PASSWORD")),
-            "files": files}
-
-
-@app.post("/api/vault/unlock")
-async def vault_unlock(request: Request):
-    from fastapi.responses import JSONResponse
-    from vault import vault
-    try:
-        password = (await request.json()).get("password", "")
-    except Exception:
-        raise HTTPException(status_code=400, detail="JSON {password} required")
-    try:
-        if vault.unlock(password):
-            return {"locked": False}
-    except OSError as exc:
-        print(f"[vault] plaintext sealing failed: {exc}")
-        return JSONResponse(
-            {"error": "could not securely seal existing sensitive files"},
-            status_code=500,
-        )
-    return JSONResponse({"error": "wrong password"}, status_code=403)
-
-
-@app.post("/api/vault/lock")
-async def vault_lock():
-    from vault import vault
-    vault.lock()
-    return {"locked": True}
-
-
-@app.get("/api/cvefeed")
-async def cvefeed(q: str = "", limit: int = 30):
-    """Actively-exploited CVEs (CISA KEV) matching q. Empty q -> newest."""
-    import asyncio
-    from vulncheck import kev_search
-    return await asyncio.to_thread(kev_search, q, max(1, min(limit, 100)))
-
-
-def _db_ro():
-    """Read-only connection to the app DB. No writes, ever."""
-    import sqlite3
-    return sqlite3.connect(f"file:{BASE_DIR / 'matrixhunt.db'}?mode=ro", uri=True)
-
-
-def _db_tables():
-    con = _db_ro()
-    try:
-        return [r[0] for r in con.execute(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")]
-    finally:
-        con.close()
-
-
-
-@app.get("/api/db/tables")
-async def db_tables():
-    con = _db_ro()
-    try:
-        out = []
-        for t in _db_tables():
-            n = con.execute(f'SELECT COUNT(*) FROM "{t}"').fetchone()[0]
-            cols = [r[1] for r in con.execute(f'PRAGMA table_info("{t}")')]
-            out.append({"table": t, "rows": n, "columns": cols})
-        return out
-    finally:
-        con.close()
-
-
-def _qident(name: str) -> str:
-    """Quote an SQL identifier safely (double-quote, escape inner quotes).
-    Only called after table name has been allowlisted + regex-validated."""
-    return '"' + name.replace('"', '""') + '"'
-
-
-@app.get("/api/db/rows")
-async def db_rows(table: str, search: str = "", page: int = 1, limit: int = 100):
-    # Table names can never be bound parameters - allowlist against the
-    # schema instead (the desktop original interpolated them raw).
-    # Re-derive table from the schema so user-controlled input never
-    # reaches the SQL string - only validated names from the database do.
-    _valid_tables = set(_db_tables())
-    if table not in _valid_tables:
-        raise HTTPException(status_code=400, detail="unknown table")
-    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", table):
-        raise HTTPException(status_code=400, detail="unknown table")
-    limit = max(1, min(limit, 200))
-    page = max(1, page)
-    con = _db_ro()
-    try:
-        cols = [r[1] for r in con.execute(f'PRAGMA table_info({_qident(table)})')]
-        where, params = "", []
-        if search:
-            text_cols = [c for c in cols]
-            where = "WHERE " + " OR ".join(f'CAST("{c}" AS TEXT) LIKE ?' for c in text_cols)
-            params = [f"%{search}%"] * len(text_cols)
-        total = con.execute(f'SELECT COUNT(*) FROM {_qident(table)} {where}', params).fetchone()[0]
-        rows = con.execute(
-            f'SELECT * FROM {_qident(table)} {where} LIMIT ? OFFSET ?',
-            params + [limit, (page - 1) * limit]).fetchall()
-        return {"table": table, "columns": cols, "total": total,
-                "page": page, "limit": limit,
-                "rows": [list(r) for r in rows]}
-    finally:
-        con.close()
-
-
-@app.get("/api/settings")
-async def settings_get():
-    """Public runtime settings + live Tor reachability. No secrets."""
-    from settings_store import read_settings, tor_available
-    data = read_settings()
-    data["tor_reachable"] = tor_available()
-    return data
-
-
-@app.post("/api/settings")
-async def settings_set(request: Request):
-    from fastapi.responses import JSONResponse
-    from settings_store import write_setting
-    try:
-        payload = await request.json()
-    except Exception:
-        raise HTTPException(status_code=400, detail="JSON body required")
-    key, value = payload.get("key"), payload.get("value")
-    try:
-        return write_setting(key, value)
-    except PermissionError:
-        return JSONResponse({"error": "vault locked or settings unavailable"},
-                            status_code=423)
-    except ValueError:
-        return JSONResponse({"error": "invalid setting"}, status_code=400)
-
-
-@app.get("/api/netcheck")
-async def netcheck():
-    """Proof the proxy/Tor path is real: your direct IP vs the egress IP.
-
-    Fetches an IP-echo API twice - once direct, once through the configured
-    route (Tor/upstream/direct) - so the UI can show "YOU x.x.x.x -> EXIT
-    y.y.y.y (via Tor)". No sciema: if both match and Tor was requested,
-    Tor is NOT working and the UI says so.
-    """
-    import asyncio
-    return await asyncio.to_thread(_netcheck_sync)
-
-
-def _netcheck_sync():
-    import requests as _requests
-    from settings_store import read_settings, effective_proxies
-
-    def fetch(proxies):
-        try:
-            r = _requests.get("https://check.torproject.org/api/ip", timeout=12,
-                              proxies=proxies or None)
-            d = r.json() if r.ok else {}
-            return {"ip": d.get("IP"), "is_tor": bool(d.get("IsTor")), "ok": True}
-        except Exception as e:
-            return {"ip": None, "is_tor": False, "ok": False,
-                    "error": str(e)[:100]}
-
-    settings = read_settings()
-    direct = fetch(None)
-    egress = fetch(effective_proxies(settings))
-    via = "tor" if settings.get("tor") else (
-        "upstream" if settings.get("upstream_proxy") else "direct")
-    routed = egress.get("ok") and egress.get("ip") != direct.get("ip")
-    tor_claim_ok = (not settings.get("tor")) or bool(egress.get("is_tor"))
-    return {"direct": direct, "egress": egress, "via": via,
-            "proxies_configured": effective_proxies(settings),
-            "routed": routed, "tor_claim_ok": tor_claim_ok}
-
-
-def _auth_base(request):
-    """Scheme+host the browser used. Only loopback on OUR bound port."""
-    host = (request.headers.get("host") or "").split(",")[0].strip()
-    port = getattr(app.state, "port", 8000)
-    if host not in (f"127.0.0.1:{port}", f"localhost:{port}"):
-        return None
-    return f"http://{host}"
-
-
 @app.get("/api/auth/steam/login")
 async def steam_login(request: Request):
     from fastapi.responses import RedirectResponse, JSONResponse
@@ -1058,31 +570,21 @@ async def steam_logout(request: Request):
     return {"logged_in": False}
 
 
-@app.get("/api/rss")
-async def rss_feed():
-    session = SessionFactory()
-    try:
-        # RSS nie ma bramki wieku, więc 18+ nigdy tu nie trafia.
-        offers = session.query(Offer).filter(Offer.is_active == True,
-                                             Offer.is_adult.isnot(True)
-                                             ).order_by(Offer.created_at.desc()).limit(50).all()
-        offers = [offer for offer in offers if _safe_offer_url(offer.url)]
-        # Titles/URLs come from third-party markup. Without escaping, a title
-        # like "</title></item><item><title>x" forges feed entries and a
-        # "<script>" title lands raw in reader DOMs (confirmed live).
-        items = "\n".join([
-            f'<item><title>{escape(o.title or "")}</title>'
-            f'<link>{escape(o.url or "")}</link>'
-            f'<source>{escape(o.source or "")}</source></item>'
-            for o in offers
-        ])
-        rss = f"""<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0"><channel><title>MatrixHunt Ultimate</title>
-<description>Free games aggregator</description>
-{items}</channel></rss>"""
-        return HTMLResponse(content=rss, media_type="application/xml")
-    finally:
-        session.close()
+# wire router deps
+try:
+    from routes import offers_api as _offers_api
+except Exception:
+    from backend.routes import offers_api as _offers_api
+_offers_api.SessionFactory = SessionFactory
+_offers_api.guarded_scrape = guarded_scrape
+# compat aliases for tests/imports
+scrapers_status = _offers_api.scrapers_status
+get_offers = _offers_api.get_offers
+price_changes = _offers_api.price_changes
+get_stats = _offers_api.get_stats
+trigger_scrape = _offers_api.trigger_scrape
+get_favorites = _offers_api.get_favorites
+rss_feed = _offers_api.rss_feed
 
 
 @asynccontextmanager
