@@ -609,7 +609,15 @@ def test_Q18_kazda_strona_ma_kanoniczne_10_linkow():
 
 
 def _aktywne_wyswietlane_nazwy():
-    tekst = (ROOT / "backend" / "main.py").read_text(encoding="utf-8")
+    # Rejestr scraperów może żyć w main.py albo (po refaktorze) w services/.
+    candidates = [
+        ROOT / "backend" / "services" / "scraping_service.py",
+        ROOT / "backend" / "main.py",
+    ]
+    tekst = ""
+    for path in candidates:
+        if path.exists():
+            tekst += "\n" + path.read_text(encoding="utf-8")
     importmap = dict(re.findall(r"from scrapers\.(\w+) import (\w+)", tekst))
     m = re.search(r"SCRAPER_CLASSES = \[(.*?)\]", tekst, re.S)
     aktywne = set(re.findall(r"(\w+)", m.group(1)))

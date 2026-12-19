@@ -18,21 +18,42 @@ from fastapi.staticfiles import StaticFiles
 
 from database import init_db, Offer, PriceHistory
 
-from scrapers.gamerpower import GamerpowerScraper
-from scrapers.epic import EpicScraper
-from scrapers.steam import SteamScraper
-from scrapers.gog import GOGScraper
-from scrapers.itch import ItchScraper
-from scrapers.indiegala import IndieGalaScraper
-from scrapers.freetogame import FreeToGameScraper
-from scrapers.freesteamkeys import FreeSteamKeysScraper
-from scrapers.nebula import NebulaScraper
-from scrapers.shareware import SharewareScraper
-from scrapers.humble import HumbleScraper
-from scrapers.gamejolt import GameJoltScraper
-from scrapers.giveawayradar import GiveawayRadarScraper
-from scrapers.reddit import RedditScraper
-from scrapers.lowcygier import LowcyGierScraper
+try:
+    from services.offers_service import (
+        _is_unsafe_file_url,
+        _safe_offer_url,
+        _canonical_url,
+        _norm_title,
+        _merge_twins,
+        _apply_price,
+        save_deals_to_db as _save_deals_to_db,
+        load_seed_catalog as _load_seed_catalog,
+    )
+    from services.scraping_service import (
+        SCRAPER_CLASSES,
+        DISABLED_SCRAPERS,
+        PARKED_REASON,
+        run_all_scrapers,
+        guarded_scrape as _guarded_scrape,
+    )
+except Exception:
+    from backend.services.offers_service import (
+        _is_unsafe_file_url,
+        _safe_offer_url,
+        _canonical_url,
+        _norm_title,
+        _merge_twins,
+        _apply_price,
+        save_deals_to_db as _save_deals_to_db,
+        load_seed_catalog as _load_seed_catalog,
+    )
+    from backend.services.scraping_service import (
+        SCRAPER_CLASSES,
+        DISABLED_SCRAPERS,
+        PARKED_REASON,
+        run_all_scrapers,
+        guarded_scrape as _guarded_scrape,
+    )
 
 BASE_DIR = Path(__file__).parent
 FRONTEND_DIR = BASE_DIR.parent / "frontend"
@@ -291,94 +312,15 @@ async def client_config():
 DB_PATH = f"sqlite:///{BASE_DIR / 'matrixhunt.db'}"
 SessionFactory = init_db(DB_PATH)
 
-SCRAPER_CLASSES = [
-    GamerpowerScraper, EpicScraper, SteamScraper, GOGScraper,
-    IndieGalaScraper, RedditScraper, LowcyGierScraper,
-]
-# Every scraper file is present and imported. The ones below are opt-in
-# because they returned 0 or timed out, and their hanging timeouts dominated
-# every scrape. They are NOT dead code and NOT deleted - /api/scrapers reports
-# them so the list is visible instead of a comment nobody reads.
-# FreeToGame is disabled for a different reason: freetogame.com only indexes
-# free-to-play, which is not free-to-keep, so every entry was rejected anyway.
-DISABLED_SCRAPERS = {
-    "FreeSteamKeys": FreeSteamKeysScraper,
-    "Nebula": NebulaScraper,
-    "SharewareOnSale": SharewareScraper,
-    "Humble": HumbleScraper,
-    "GameJolt": GameJoltScraper,
-    "GiveawayRadar": GiveawayRadarScraper,
-    "FreeToGame": FreeToGameScraper,
-    # itch.io: /games/free returns author pages, not giveaways, and
-    # the parser stamped price="Free" on every row without reading the
-    # store page. That is a false statement in the database, not a
-    # cosmetic bug - parked until the price is verified per entry.
-    "Itch.io": ItchScraper,
-}
-
-# Why each one is parked. This was a comment in the source, and /api/scrapers
-# returned status="parked" with no reason, so the dashboard could not tell the
-# user anything except that something was off. Comments are not an interface.
-PARKED_REASON = {
-    "FreeSteamKeys": "zwraca 0 ofert albo timeout — czas oczekiwania dominował każdy przebieg",
-    "Nebula": "zwraca 0 ofert albo timeout",
-    "SharewareOnSale": "zwraca 0 ofert albo timeout",
-    "Humble": "zwraca 0 ofert albo timeout",
-    "GameJolt": "zwraca 0 ofert albo timeout",
-    "GiveawayRadar": "zwraca 0 ofert albo timeout",
-    "FreeToGame": "indeksuje tylko free-to-play, a to nie jest free-to-keep — każdy wpis i tak był odrzucany",
-    "Itch.io": "/games/free zwraca strony autorów, nie giveawayy; parser stawiał price=\"Free\" bez czytania strony sklepu",
-}
-
-
-@app.get("/api/scrapers")
-async def scrapers_status():
-    """Which sources run, which are parked, and why. Exists so the parked
-    list is visible somewhere real instead of only in a source comment."""
-    active = []
-    for cls in SCRAPER_CLASSES:
-        active.append({"name": cls.__name__, "module": cls.__module__.split(".")[-1],
-                       "status": "active"})
-    parked = [{"name": n, "module": c.__module__.split(".")[-1], "status": "parked",
-               "reason": PARKED_REASON.get(n, "brak zanotowanego powodu")}
-              for n, c in DISABLED_SCRAPERS.items()]
-    return {"active": active, "parked": parked,
-            "counts": {"active": len(active), "parked": len(parked)}}
-
-
-async def run_all_scrapers():
-    # One hanging source must never stall the whole run (that was the
-    # Nebula/GiveawayRadar story: two dead timeouts dominated every scrape
-    # and stacked /api/scrape calls could pile up indefinitely).
-    async with aiohttp.ClientSession() as session:
-        all_deals = []
-        refreshed_sources = set()
-        for cls in SCRAPER_CLASSES:
-            try:
-                scraper = cls(session=session)
-                deals = await asyncio.wait_for(scraper.scrape(), timeout=45)
-                all_deals.extend(deals)
-                refreshed_sources.update(
-                    deal.source for deal in deals if getattr(deal, "source", None))
-                print(f"[{scraper.name}] Found {len(deals)} deals")
-            except asyncio.TimeoutError:
-                print(f"[{cls.__name__}] Timeout after 45s, skipped")
-            except Exception as e:
-                print(f"[{cls.__name__}] Error: {e}")
-        return all_deals, refreshed_sources
-
-
-_scrape_lock = asyncio.Lock()
+def save_deals_to_db(deals, refresh_sources=()):
+    return _save_deals_to_db(
+        deals, refresh_sources=refresh_sources,
+        session_factory=SessionFactory, Offer=Offer, PriceHistory=PriceHistory,
+    )
 
 
 async def guarded_scrape():
-    """A scrape is already expensive; never stack two. Concurrent callers
-    get 409 instead of queueing another multi-minute run."""
-    if _scrape_lock.locked():
-        return None
-    async with _scrape_lock:
-        deals, refreshed_sources = await run_all_scrapers()
-        return save_deals_to_db(deals, refresh_sources=refreshed_sources)
+    return await _guarded_scrape(save_deals_to_db)
 
 
 def load_seed_catalog():
@@ -389,261 +331,12 @@ def load_seed_catalog():
     is_free / live page check at build time) and idempotent via URL dedupe.
     Normal operation (DB >= 20 rows) is untouched.
     """
-    import json as _json
-    try:
-        seeds = _json.loads((DATA_DIR / "seed_offers.json").read_text())
-    except Exception as e:
-        print(f"Seed catalog unreadable: {e}")
-        return 0
-    return save_deals_to_db([
-        SimpleNamespace(title=s["title"], url=s["url"],
-                        price=s.get("price", ""),
-                        price_claim=s.get("price_claim") or s.get("price") or "Free",
-                        price_source=s.get("price_source", "listing:seed-catalog"),
-                        original_price="", category=s.get("category", "games"),
-                        source=s.get("source", "SeedCatalog"),
-                        description=s.get("description", ""), image_url="",
-                        requires_login=False, has_adfly=False, has_captcha=False,
-                        is_adult=False)
-        for s in seeds if s.get("title") and s.get("url")
-    ])
-
-
-def _apply_price(offer, deal):
-    """Przepisuje cene na istniejacym wierszu. True, gdy cos sie zmienilo.
-
-    Wiersze trzymaja sie po URL, wiec bez tego poprawiony scraper nigdy nie
-    naprawilby ceny zapisanej wczesniej zle. Nie pozwalamy tez, by twierdzenie
-    ze strony zrodlowej nadpisalo pomiar z API sklepu.
-    """
-    stare_api = (offer.price_source or "").startswith("api:")
-    nowe_api = (getattr(deal, "price_source", "") or "").startswith("api:")
-    if stare_api and not nowe_api:
-        return False
-    nowe = (deal.price, getattr(deal, "price_claim", None),
-            getattr(deal, "price_source", None))
-    if nowe == (offer.price, offer.price_claim, offer.price_source):
-        return False
-    offer.price, offer.price_claim, offer.price_source = nowe
-    offer.price_checked = datetime.now(timezone.utc)
-    return True
-
-
-# Linki do plików wykonywalnych i archiwów nigdy nie są ofertami ze sklepu,
-# tylko śmieciem albo wektorem malwaru (szczególnie z Reddita, gdzie postuje
-# każdy). Testy D4/D5 pilnowały tego na gotowej bazie, czyli na gapę —
-# ta zapora stoi na wejściu i taki URL w ogóle nie dociera do INSERT.
-_UNSAFE_FILE_EXT = (".exe", ".msi", ".bat", ".cmd", ".sh", ".scr", ".com",
-                    ".pif", ".jar", ".zip", ".rar", ".7z", ".tar", ".gz")
-
-
-def _is_unsafe_file_url(url):
-    """True, gdy URL wskazuje wprost plik wykonywalny / archiwum."""
-    try:
-        from urllib.parse import unquote
-        path = unquote(urlsplit(url).path).lower()
-    except Exception:
-        return True
-    return path.endswith(_UNSAFE_FILE_EXT)
-
-
-def _safe_offer_url(url):
-    try:
-        parts = urlsplit(url)
-    except (TypeError, ValueError):
-        return False
-    return bool(
-        parts.scheme.lower() in ("http", "https")
-        and parts.hostname
-        and parts.username is None
-        and parts.password is None
-        and not _is_unsafe_file_url(url)
+    return _load_seed_catalog(
+        data_dir=DATA_DIR, session_factory=SessionFactory,
+        Offer=Offer, PriceHistory=PriceHistory,
     )
 
 
-# Śmieciowe parametry, które mnożą "różne" URLe do tej samej strony.
-_TRACKING_PARAMS = ("utm_source", "utm_medium", "utm_campaign", "utm_term",
-                    "utm_content", "fbclid", "gclid", "msclkid")
-
-
-def _canonical_url(url):
-    """Jedna postać URL-a do porównań i zapisu: mały host, bez zbędnego
-    slasha na końcu, bez parametrów śledzących, bez kotwicy. Bez tego ten sam
-    giveaway spod .../gra/?utm_source=x i .../gra/ lądował w bazie dwa razy
-    i dashboard pokazywał bliźniaki jeden pod drugim."""
-    try:
-        from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
-        parts = urlsplit(url)
-        host = (parts.hostname or "").lower()
-        if not host:
-            return url
-        netloc = f"[{host}]" if ":" in host else host
-        default_port = {"http": 80, "https": 443}.get(parts.scheme.lower())
-        if parts.port and parts.port != default_port:
-            netloc += f":{parts.port}"
-        path = parts.path or ""
-        if len(path) > 1 and path.endswith("/"):
-            path = path[:-1]
-        q = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True)
-             if k.lower() not in _TRACKING_PARAMS]
-        q.sort()
-        return urlunsplit((parts.scheme.lower(), netloc, path,
-                           urlencode(q), ""))
-    except Exception:
-        return url
-
-
-def _norm_title(title):
-    """Tytuł do porównań: małe litery, bez interpunkcji, pojedyncze spacje."""
-    import re as _re
-    t = (_re.sub(r"[^\w\s]", "", (title or "").lower(), flags=_re.UNICODE))
-    return _re.sub(r"\s+", " ", t).strip()
-
-
-def _merge_twins(offers):
-    """Skleja bliźniaki między źródłami: ta sama gra z Epic (api:) i opisana
-    w artykule Łowców / GamerPower (listing:) to jeden wiersz na stronie.
-    Zostaje pomiar ze sklepu albo nowszy wpis; artykuły znikają z listy,
-    ale ich URLe dalej żyją w bazie (nic nie kasujemy).
-
-    Ostrożnie z podciągami: krótszy tytuł musi mieć min. 8 znaków i pasować
-    na granicach słów, żeby "Doom" nie zjadł "Doom 2016".
-    """
-    import re as _re
-    if len(offers) < 2:
-        return offers
-    norm = [_norm_title(o.title) for o in offers]
-    keep = [True] * len(offers)
-
-    def _rank(i):
-        o = offers[i]
-        api = 1 if (o.price_source or "").startswith("api:") else 0
-        ts = o.created_at.isoformat() if o.created_at else ""
-        return (api, ts)
-
-    # 1) dokładne duplikaty znormalizowanego tytułu: jeden zostaje.
-    seen_title = {}
-    for i, n in enumerate(norm):
-        if not n:
-            continue
-        if n in seen_title:
-            j = seen_title[n]
-            kill = i if _rank(i) < _rank(j) else j
-            keep[kill] = False
-            seen_title[n] = j if kill == i else i
-        else:
-            seen_title[n] = i
-    # 2) artykuł (listing) opisujący grę ze sklepu (api:) znika z listy.
-    prim = [i for i in range(len(offers))
-            if keep[i] and (offers[i].price_source or "").startswith("api:")
-            and len(norm[i]) >= 8]
-    for i in range(len(offers)):
-        if not keep[i] or (offers[i].price_source or "").startswith("api:"):
-            continue
-        for j in prim:
-            if _re.search(r"(?<!\w)" + _re.escape(norm[j]) + r"(?!\w)", norm[i]):
-                keep[i] = False
-                break
-    return [o for k, o in enumerate(offers) if keep[k]]
-
-
-def save_deals_to_db(deals, refresh_sources=()):
-    session = SessionFactory()
-    new_count = 0
-    updated_count = 0
-    try:
-        # Only the URLs this batch actually collides with need checking.
-        # Pulling every stored URL into a set loaded the whole column into
-        # memory on each scrape, then copied it a second time into `seen`;
-        # on a large catalog that is tens of thousands of rows for nothing.
-        batch_urls = set()
-        for d in deals:
-            if getattr(d, "url", None):
-                batch_urls.add(_canonical_url(d.url))
-        existing = {}
-        if batch_urls:
-            for o in session.query(Offer).filter(Offer.url.in_(batch_urls)):
-                existing[_canonical_url(o.url)] = o
-        seen = set()
-        seen_by_source = {}
-
-        for deal in deals:
-            if not deal.url or _canonical_url(deal.url) in seen:
-                continue
-            # Scrapers parse hostile third-party markup; only http(s) links
-            # may reach the DB. Anything else (javascript:, data:, ...) would
-            # flow into href/src attributes on the dashboard. Host check too:
-            # "http://" passes a prefix test and is not a usable link.
-            if not _safe_offer_url(deal.url):
-                continue
-            canon = _canonical_url(deal.url)
-            seen.add(canon)
-            source = getattr(deal, "source", None)
-            if source:
-                seen_by_source.setdefault(source, set()).add(canon)
-
-            znany = existing.get(canon)
-            if znany is not None:
-                znany.is_active = True
-                # Re-running a scrape has to refresh the price. Keys are URLs,
-                # and skipping known ones meant a scraper fixed today could
-                # never repair a price it wrote wrong yesterday. Only a deal
-                # that carries a source may overwrite, so a scraper that did
-                # not check cannot wipe a figure another source did measure.
-                if getattr(deal, "price_source", None) and _apply_price(znany, deal):
-                    # Historia zapisuje stan PO zmianie; poprzedni wiersz
-                    # historii alba poprzednia wartosc oferty sa punktem
-                    # odniesienia. Bez tego "sprawdz zmiany" nie mialoby czego
-                    # pokazac, bo oferta trzyma tylko biezaca cene.
-                    session.add(PriceHistory(
-                        offer_id=znany.id,
-                        price_claim=znany.price_claim,
-                        price_source=znany.price_source,
-                    ))
-                    updated_count += 1
-                continue
-
-            offer = Offer(
-                title=deal.title, url=canon, price=deal.price,
-                price_claim=getattr(deal, "price_claim", None),
-                price_source=getattr(deal, "price_source", None),
-                price_checked=(datetime.now(timezone.utc)
-                               if getattr(deal, "price_source", None) else None),
-                original_price=deal.original_price, category=deal.category,
-                source=deal.source, description=deal.description,
-                image_url=deal.image_url, requires_login=deal.requires_login,
-                has_adfly=deal.has_adfly, has_captcha=deal.has_captcha,
-                is_adult=deal.is_adult,
-            )
-            session.add(offer)
-            existing[canon] = offer
-            new_count += 1
-
-        # A non-empty scraper result is a usable snapshot for that source.
-        # Retire its old URLs that have disappeared, but keep the last-known
-        # catalog when a scraper times out, fails, or returns no valid deals.
-        for source in refresh_sources:
-            current_urls = seen_by_source.get(source)
-            if not current_urls:
-                continue
-            stale = (session.query(Offer)
-                     .filter(Offer.source == source, Offer.is_active == True)
-                     .all())
-            for offer in stale:
-                if _canonical_url(offer.url) not in current_urls:
-                    offer.is_active = False
-
-        session.commit()
-    except Exception as e:
-        session.rollback()
-        # Swallowing this made /api/scrape answer {"status":"ok","new":0}
-        # with HTTP 200 after a total write failure, so a broken DB looked
-        # exactly like a quiet night. Report it.
-        print(f"DB Error: {e}")
-        raise
-    finally:
-        session.close()
-    return new_count, updated_count
 
 
 @app.get("/", response_class=HTMLResponse)
