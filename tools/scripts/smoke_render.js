@@ -48,20 +48,9 @@ try {
   fail = 1;
 }
 
-// 2) / — inline JSX z index.html przez zvendorowany Babel
+// 2) / — skompilowany index.js (źródło: index.jsx)
 try {
-  const html = fs.readFileSync(path.join(ROOT, "frontend", "index.html"), "utf8");
-  const m = html.match(/<script type="text\/babel">([\s\S]*?)<\/script>/);
-  if (!m) throw new Error("brak bloku text/babel w index.html");
-  const ctx = { window: {}, console, setTimeout, clearTimeout,
-    document: { addEventListener() {} }, navigator: {} };
-  ctx.self = ctx;
-  ctx.globalThis = ctx;
-  vm.createContext(ctx);
-  vm.runInContext(
-    fs.readFileSync(path.join(ROOT, "frontend", "vendor", "babel.min.js"), "utf8"), ctx);
-  const js = ctx.Babel.transform(m[1], { presets: ["react"] }).code;
-  eval(js + ";App();");
+  eval(fs.readFileSync(path.join(ROOT, "frontend", "index.js"), "utf8") + ";App();");
   console.log("INDEX-RENDER-OK");
 } catch (e) {
   console.error("INDEX-RENDER-FAIL:", e.message);
