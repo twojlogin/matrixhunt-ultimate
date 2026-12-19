@@ -44,7 +44,8 @@ MH_PORT="$PORT" MH_RUN_DIR="$RUN_DIR" "$ROOT/.venv/bin/python" "$ROOT/weryfikuj.
 RC=$?
 
 echo
-echo "Serwer zostawiony dzialajacy (PID z $PID_FILE). Zatrzymanie:"
-echo "  kill \$(cat \"$PID_FILE\")"
+echo "Serwer zostawiony dzialajacy (PID z $PID_FILE)."
+echo "  Status:      ./status.sh"
+echo "  Zatrzymanie: ./stop.sh   (albo: kill \$(cat \"$PID_FILE\"))"
 
 exit $RC
