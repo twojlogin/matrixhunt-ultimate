@@ -1,0 +1,40 @@
+        :root {
+            --green: #0f0; --muted: #0a0; --cyan: #0ff; --text: #0f0;
+            --bg: #000; --card: rgba(0,20,0,0.85); --border: #0f0;
+            --dim: rgba(0,255,0,0.15);
+            --glow: 0 0 10px #0f0, 0 0 20px rgba(0,255,0,0.3);
+            --font: 'Courier New', monospace;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: var(--bg); color: var(--text); font-family: var(--font); min-height: 100vh; padding: 20px 15px 80px; }
+        .wrap { max-width: 1400px; margin: 0 auto; }
+        header { text-align: center; padding: 10px 0 20px; }
+        header h1 { font-size: 1.6em; letter-spacing: 5px; text-shadow: var(--glow); }
+        header p { font-size: 0.75em; opacity: 0.7; margin-top: 6px; }
+        nav { text-align: center; margin-bottom: 18px; font-size: 0.8em; }
+        nav a { color: var(--green); text-decoration: none; margin: 0 10px; }
+        #controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+        #controls select, #controls input {
+            font-family: inherit; font-size: 0.85em; background: var(--card);
+            color: var(--text); border: 1px solid var(--border); padding: 8px 10px;
+        }
+        #controls input { flex: 1; min-width: 200px; }
+        #controls button {
+            font-family: inherit; font-size: 0.85em; background: var(--card);
+            color: var(--text); border: 1px solid var(--border); padding: 8px 14px; cursor: pointer;
+        }
+        #controls button:hover { background: var(--dim); }
+        #meta { font-size: 0.75em; opacity: 0.7; margin-bottom: 10px; }
+        #gridwrap { overflow-x: auto; border: 1px solid var(--border); }
+        table { border-collapse: collapse; width: 100%; font-size: 0.75em; }
+        th, td { border: 1px solid var(--border); padding: 6px 8px; text-align: left; vertical-align: top; }
+        th { background: var(--dim); position: sticky; top: 0; white-space: nowrap; }
+        td { max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
+        tr:nth-child(even) td { background: var(--dim); }
+        #pager { display: flex; gap: 10px; align-items: center; margin-top: 12px; font-size: 0.8em; }
+        #pager button {
+            font-family: inherit; font-size: 1em; background: var(--card);
+            color: var(--text); border: 1px solid var(--border); padding: 6px 14px; cursor: pointer;
+        }
+        #pager button:disabled { opacity: 0.3; cursor: default; }
+    
