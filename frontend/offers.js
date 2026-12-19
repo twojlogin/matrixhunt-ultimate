@@ -739,7 +739,7 @@ function App() {
       opacity: 0.4,
       marginTop: '10px'
     }
-  }, "MATRIXHUNT ULTIMATE v2.0 // License: MIT // Author: Arkadiusz Slowik", /*#__PURE__*/React.createElement("br", null), "This software is FREE. If someone is selling it, they are scammers.")), toast && /*#__PURE__*/React.createElement("div", {
+  }, "MATRIXHUNT ULTIMATE v2.0 // License: MIT // Author: h5n1", /*#__PURE__*/React.createElement("br", null), "This software is FREE. If someone is selling it, they are scammers.")), toast && /*#__PURE__*/React.createElement("div", {
     className: "toast"
   }, toast), showAgeGate && /*#__PURE__*/React.createElement("div", {
     style: {

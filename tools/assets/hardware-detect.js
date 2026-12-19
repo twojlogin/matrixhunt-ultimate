@@ -1,7 +1,7 @@
 /**
  * MATRIXHUNT ULTIMATE - Hardware Detection Engine
  * License: MIT
- * Author: Arkadiusz Slowik
+ * Author: h5n1
  *
  * Pure browser-based detection: WebGL, Gamepad API, Screen, Navigator
  * No plugins, no applets, no installation required.

@@ -95,7 +95,7 @@ Runtime (gitignorowane): `.venv/`, `*.db*`, `.cookies/`, `.session_secret`, `.ap
 
 ### Licencja
 
-MIT, autor: **Arkadiusz Slowik**.  
+MIT, autor: **h5n1**.  
 Oprogramowanie jest darmowe — jeśli ktoś je sprzedaje, oszukuje.  
 Używaj tylko z grami i treściami, do których masz prawa.
 
@@ -173,6 +173,6 @@ node tools/scripts/smoke_render.js
 
 ### License
 
-MIT, author: **Arkadiusz Slowik**.  
+MIT, author: **h5n1**.  
 The software is free — if someone sells it, they are scamming you.  
 Use only with games/content you have rights to.

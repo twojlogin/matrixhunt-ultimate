@@ -1,7 +1,7 @@
 /**
  * MATRIXHUNT ULTIMATE - Emulator Requirements Database
  * License: MIT
- * Author: Arkadiusz Slowik
+ * Author: h5n1
  *
  * 21 platforms from NES to PS5
  * GPU scores: 0-100 based on WebGL renderer detection

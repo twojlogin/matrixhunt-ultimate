@@ -567,7 +567,7 @@
                         <a href="/flash">FLASH</a>
                         <a href="/uwagi">UWAGI</a>
                         <div style={{fontSize:'0.7em', opacity:0.4, marginTop:'10px'}}>
-                              MATRIXHUNT ULTIMATE v2.0 // License: MIT // Author: Arkadiusz Slowik<br />
+                              MATRIXHUNT ULTIMATE v2.0 // License: MIT // Author: h5n1<br />
                               This software is FREE. If someone is selling it, they are scammers.
                            </div>
                        </footer>
