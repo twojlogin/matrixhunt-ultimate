@@ -20,12 +20,17 @@
 ./run.sh
 ```
 
-Skrypt tworzy `.venv` (jeśli brak), doinstalowuje zależności i uruchamia serwer.  
-Domyślny port startowy: **8765**. Jeśli zajęty, aplikacja wybierze kolejny wolny.  
-Własny port:
+`run.sh` (alias: `./start.sh`) tworzy `.venv` (jeśli brak), doinstalowuje zależności gdy potrzeba i uruchamia serwer.  
+Domyślny port startowy: **8765**. Jeśli zajęty, aplikacja wybierze kolejny wolny.
+
+Przydatne warianty:
 
 ```bash
-MH_PORT=9010 ./run.sh
+MH_PORT=9010 ./run.sh      # własny port
+./run.sh --clean           # usuwa stare .venv i stawia środowisko od nowa
+./bootstrap.sh --clean     # samo przygotowanie/odbudowa środowiska (bez startu)
+./status.sh                # czy MatrixHunt działa (też instancja z weryfikuj.sh)
+./stop.sh                  # zatrzymuje działającą instancję
 ```
 
 Ręcznie:
@@ -84,12 +89,17 @@ node tools/scripts/smoke_render.js
 ### Struktura
 
 ```
-backend/    FastAPI, scrapery, cleaner, vault, sessions, DB
+backend/    FastAPI app (main.py = wiring), config/runtime/security
+backend/routes/    endpointy (pages, offers, proxy, auth, db, sessions, settings, vault, diagnostics)
+backend/services/  logika ofert/scrapingu (bez HTTP)
+backend/scrapers/  źródła ofert
 frontend/   widoki / i /offers (React zvendorowany)
 tools/      strony HTML, skrypty, assety
 data/       dane katalogowe/seed
 tests/      testy
 ```
+
+Skrypty w root: `run.sh`/`start.sh`, `stop.sh`, `status.sh`, `bootstrap.sh`, `weryfikuj.sh`, `sync.sh`.
 
 Runtime (gitignorowane): `.venv/`, `*.db*`, `.cookies/`, `.session_secret`, `.app_settings.json`, `.filterlists/`, `.specimens/`.
 
@@ -109,12 +119,17 @@ Używaj tylko z grami i treściami, do których masz prawa.
 ./run.sh
 ```
 
-The script creates `.venv` if missing, installs dependencies when needed, and starts the server.  
-Default starting port: **8765**. If busy, the app picks the next free one.  
-Custom port:
+`run.sh` (alias: `./start.sh`) creates `.venv` if missing, installs dependencies when needed, and starts the server.  
+Default starting port: **8765**. If busy, the app picks the next free one.
+
+Useful variants:
 
 ```bash
-MH_PORT=9010 ./run.sh
+MH_PORT=9010 ./run.sh      # custom port
+./run.sh --clean           # remove old .venv and rebuild environment from scratch
+./bootstrap.sh --clean     # prepare/rebuild environment only (no app start)
+./status.sh                # check if MatrixHunt is running (including weryfikuj.sh instance)
+./stop.sh                  # stop running instance
 ```
 
 Manual run:
