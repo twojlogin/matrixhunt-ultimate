@@ -9,12 +9,12 @@
         .lead { margin-top:10px; color:var(--muted); font-size:.82rem; }
         .topnav { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:18px 0; }
         .topnav a { color:var(--green); text-decoration:none; border:1px solid var(--border); padding:8px 12px; font-size:.74rem; letter-spacing:1px; background:rgba(0,12,0,.9); }
-        .topnav a:hover,.topnav a.active { background:var(--green); color:#000; box-shadow:var(--glow); }
+        .topnav a:hover,.topnav a.active { background:var(--green); color: var(--on-accent); box-shadow:var(--glow); }
         .panel { border:1px solid var(--border); background:var(--card); padding:16px; margin-bottom:14px; }
         .panel h2 { font-size:.95rem; letter-spacing:2px; margin-bottom:10px; padding-bottom:6px; border-bottom:1px solid var(--border); }
         .muted { color:var(--muted); font-size:.78rem; line-height:1.5; }
         .btn { background:#001100; color:var(--green); border:1px solid var(--green); padding:10px 18px; font:inherit; letter-spacing:2px; cursor:pointer; }
-        .btn:hover { background:var(--green); color:#000; box-shadow:var(--glow); }
+        .btn:hover { background:var(--green); color: var(--on-accent); box-shadow:var(--glow); }
         footer { margin-top:28px; padding-top:18px; border-top:1px solid var(--border); text-align:center; }
         footer a { color:var(--green); text-decoration:none; margin:0 6px; font-size:.74rem; } footer a:hover { text-decoration:underline; }
         .foot-meta { margin-top:10px; font-size:.68rem; color:var(--muted); line-height:1.5; }

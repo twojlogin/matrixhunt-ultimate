@@ -4,7 +4,7 @@
   .wrap { max-width:900px; margin:0 auto; }
   nav { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:24px; padding-bottom:14px; border-bottom:1px solid var(--border); }
   nav a { color:var(--green); text-decoration:none; font-size:.75rem; letter-spacing:1px; border:1px solid var(--border); padding:7px 10px; background:rgba(0,12,0,.9); }
-  nav a:hover, nav a.on { background:var(--green); color:#000; }
+  nav a:hover, nav a.on { background:var(--green); color: var(--on-accent); }
   h1 { font-size:1.5rem; letter-spacing:3px; margin-bottom:8px; }
   .lead { color:var(--muted); font-size:.82rem; margin-bottom:24px; }
   .card { border:1px solid var(--border); background:var(--card); padding:16px; margin-bottom:12px; }

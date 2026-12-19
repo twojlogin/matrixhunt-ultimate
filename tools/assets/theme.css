@@ -12,21 +12,22 @@
 
 /* ---------- matrix (default) ---------- */
 [data-theme="matrix"] {
-    --green: #0f0;
-    --dim: rgba(0, 255, 0, 0.15);
-    --bg: #000;
-    --dark-bg: #000;
-    --card: rgba(0, 20, 0, 0.85);
-    --card-bg: rgba(0, 20, 0, 0.85);
-    --glow: 0 0 10px #0f0, 0 0 20px rgba(0, 255, 0, 0.3);
-    --red: #f00;
-    --orange: #ff8800;
-    --cyan: #0ff;
-    --text: #0f0;
-    --border: #0f0;
+    --green: #39ff5a;
+    --dim: rgba(57, 255, 90, 0.12);
+    --bg: #050805;
+    --dark-bg: #050805;
+    --card: rgba(7, 20, 10, 0.92);
+    --card-bg: rgba(7, 20, 10, 0.92);
+    --glow: 0 0 8px rgba(57, 255, 90, 0.45);
+    --red: #ff6b6b;
+    --orange: #ffb454;
+    --cyan: #7fe3d1;
+    --text: #cfe9d2;
+    --border: rgba(57, 255, 90, 0.45);
     --shadow: none;
-    --scanline-opacity: 0.06;
-    --muted: #0a0;
+    --scanline-opacity: 0.05;
+    --muted: #86b38c;
+    --on-accent: #041006;
 }
 
 /* ---------- night: black & white ---------- */
@@ -46,6 +47,7 @@
     --shadow: none;
     --scanline-opacity: 0.02;
     --muted: #9a9a9a;
+    --on-accent: #000;
 }
 
 /* ---------- day: white & black ---------- */
@@ -65,17 +67,18 @@
     --shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
     --scanline-opacity: 0;
     --muted: #5a5a5e;
+    --on-accent: #f7f7f5;
 }
 
-/* ---------- matrix (default) ---------- */
+/* ---------- matrix (default) dashboard aliases ---------- */
 [data-theme="matrix"] {
-    --dark-bg: #050505;
-    --card-bg: rgba(0, 60, 0, 0.95);
-    --dim-green: rgba(0, 255, 0, 0.15);
-    --ok: #00ff00;
-    --mid: #aaff00;
-    --warn: #ffaa00;
-    --bad: #ff4400;
+    --dark-bg: #050805;
+    --card-bg: rgba(7, 20, 10, 0.92);
+    --dim-green: rgba(57, 255, 90, 0.12);
+    --ok: #5dff7a;
+    --mid: #c7e36a;
+    --warn: #ffb454;
+    --bad: #ff6b6b;
 }
 
 /* index.html uses its own --dark-bg/--card-bg/--dim-green names. */
@@ -170,8 +173,8 @@
 }
 
 [data-theme] .nav-tab.active {
-    background: var(--text);
-    color: var(--bg);
+    background: var(--green);
+    color: var(--on-accent);
 }
 
 /* Secondary text inside cards: the pages hardcode #0a0 here. --dim is a
@@ -204,9 +207,9 @@
 
 /* header h1 sits on a hardcoded near-black plate. */
 [data-theme] header h1 {
-    background: var(--card);
+    background: var(--card-bg);
     border-color: var(--border);
-    color: var(--text);
+    color: var(--green);
 }
 
 /* ---------- dashboard controls (index.html) ---------- */
@@ -233,13 +236,13 @@
 
 [data-theme] button:hover,
 [data-theme] .btn:hover {
-    background: var(--text);
-    color: var(--bg);
+    background: var(--green);
+    color: var(--on-accent);
 }
 
 [data-theme] .btn-fav-active {
-    background: var(--text) !important;
-    color: var(--bg) !important;
+    background: var(--green) !important;
+    color: var(--on-accent) !important;
 }
 
 [data-theme] .game-card {
@@ -251,6 +254,18 @@
 [data-theme] .game-card .desc {
     color: var(--muted);
 }
+
+/* Make matrix less "all neon": body/labels use --text, accents use --green. */
+[data-theme="matrix"] body { color: var(--text); }
+[data-theme="matrix"] h1,
+[data-theme="matrix"] h2,
+[data-theme="matrix"] h3,
+[data-theme="matrix"] .topnav a,
+[data-theme="matrix"] .stats-bar,
+[data-theme="matrix"] .stat-val { color: var(--green); }
+[data-theme="matrix"] .topnav a:hover,
+[data-theme="matrix"] .topnav a.active,
+[data-theme="matrix"] .nav-tab.active { color: var(--on-accent); }
 
 /* Status badges keep a colour per state, but the green-on-green pair fails on
    the light palette, so only the two green badges are re-mapped. */
@@ -268,9 +283,9 @@
 }
 
 [data-theme] header h1 {
-    background: var(--card);
+    background: var(--card-bg);
     border-color: var(--border);
-    color: var(--text);
+    color: var(--green);
 }
 
 [data-theme] .shortcuts-hint,
