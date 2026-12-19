@@ -1,11 +1,8 @@
 import asyncio
-import aiohttp
 import re
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
-from pathlib import Path
 from xml.sax.saxutils import escape
-from types import SimpleNamespace
 from urllib.parse import urljoin, urlparse, urlsplit
 
 from cleaner import is_url_allowed, clean_html, MAX_BYTES, new_safe_session
@@ -19,6 +16,8 @@ from fastapi.staticfiles import StaticFiles
 from database import init_db, Offer, PriceHistory
 
 try:
+    from config import BASE_DIR, FRONTEND_DIR, TOOLS_DIR, DATA_DIR, MH_PUBLIC, PUBLIC_DATA_PATHS, DB_PATH
+    from runtime import find_port, lock_cors_to_port
     from services.offers_service import (
         _is_unsafe_file_url,
         _safe_offer_url,
@@ -37,6 +36,8 @@ try:
         guarded_scrape as _guarded_scrape,
     )
 except Exception:
+    from backend.config import BASE_DIR, FRONTEND_DIR, TOOLS_DIR, DATA_DIR, MH_PUBLIC, PUBLIC_DATA_PATHS, DB_PATH
+    from backend.runtime import find_port, lock_cors_to_port
     from backend.services.offers_service import (
         _is_unsafe_file_url,
         _safe_offer_url,
@@ -54,11 +55,6 @@ except Exception:
         run_all_scrapers,
         guarded_scrape as _guarded_scrape,
     )
-
-BASE_DIR = Path(__file__).parent
-FRONTEND_DIR = BASE_DIR.parent / "frontend"
-TOOLS_DIR = BASE_DIR.parent / "tools"
-DATA_DIR = BASE_DIR.parent / "data"
 
 app = FastAPI(title="MatrixHunt Ultimate", version="1.0.0")
 # The dashboard is served same-origin, so no cross-origin access is needed at
@@ -80,23 +76,14 @@ app.add_middleware(
 # Tryb publiczny (MH_PUBLIC=1): aplikacja tylko do odczytu — blokuje zapisy,
 # scrapowanie i zmiany stanu. Przydatne przy wystawianiu przez Cloudflare
 # Tunnel, żeby nie udostępniać jednoosobowej aplikacji całemu internetowi.
-import os as _os
-_MH_PUBLIC = _os.environ.get("MH_PUBLIC", "").strip() in ("1", "true", "yes")
+_MH_PUBLIC = MH_PUBLIC
 
 if _MH_PUBLIC:
     print("[MH_PUBLIC] tryb tylko-do-odczytu: zapisy i scrapowanie zablokowane")
 app.mount("/tools", StaticFiles(directory=str(TOOLS_DIR)), name="tools")
 app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="frontend-static")
-# /data is NOT a blanket static mount. It held data/vulncheck.json, which
-# pins the exact version of every installed dependency, and that file was
-# served to anyone who asked for /data/vulncheck.json with no token. Only the
-# four public catalogues are exposed, by explicit name.
-_PUBLIC_DATA = ("seed_offers.json", "retro.json", "bookmarks.json")
-_DATA_PATHS = {
-    "seed_offers.json": DATA_DIR / "seed_offers.json",
-    "retro.json": DATA_DIR / "retro.json",
-    "bookmarks.json": DATA_DIR / "bookmarks.json",
-}
+# /data is NOT a blanket static mount. Only selected catalogues are exposed.
+_DATA_PATHS = PUBLIC_DATA_PATHS
 
 
 @app.get("/data/{name}")
@@ -109,207 +96,56 @@ async def data_file(name: str):
     return FileResponse(str(path), media_type="application/json")
 
 
-def _session_secret():
-    """Signing key for the login cookie. Env wins; otherwise a file created
-    once with owner-only permissions, sealed by the vault when unlocked.
-    Never hardcoded, never logged.
+try:
+    from security import (
+        session_secret as _session_secret,
+        make_api_token,
+        is_loopback_host as _is_loopback_host,
+        is_loopback_client as _is_loopback_client,
+        token_ok as _token_ok,
+        is_own_origin as _is_own_origin,
+        create_api_guard,
+    )
+except Exception:
+    from backend.security import (
+        session_secret as _session_secret,
+        make_api_token,
+        is_loopback_host as _is_loopback_host,
+        is_loopback_client as _is_loopback_client,
+        token_ok as _token_ok,
+        is_own_origin as _is_own_origin,
+        create_api_guard,
+    )
 
-    Three ways this used to end up with an EMPTY key, which signs happily and
-    lets anyone mint a valid mh_session as any SteamID:
-      * a crash between write_bytes truncation and write left a 0-byte file,
-        and vault.unseal(b"") falls through to the legacy passthrough -> b""
-      * a corrupt sealed file raised Fernet's InvalidToken, which is NOT a
-        ValueError, so it escaped and killed startup instead of falling back
-      * the file was written before chmod, leaving a window at 0644
-    So: atomic write via temp+replace, reject anything short, catch broadly.
-    """
-    import os
-    import secrets
-    import tempfile
-    if os.environ.get("MH_SECRET_KEY"):
-        return os.environ["MH_SECRET_KEY"]
-    from vault import vault
-    path = BASE_DIR / ".session_secret"
-    try:
-        if path.exists():
-            stored = vault.unseal(path.read_bytes()).decode("utf-8", "replace").strip()
-            if stored:
-                return stored
-            print("[session_secret] stored secret is empty - generating a fresh one")
-            return secrets.token_hex(32)
-        secret = secrets.token_hex(32)
-        # Create with 0600 from the start, then rename: os.replace is atomic,
-        # so a crash can never leave a truncated secret behind.
-        fd, tmp = tempfile.mkstemp(dir=str(BASE_DIR), prefix=".session_secret.")
-        try:
-            os.fchmod(fd, 0o600)
-            with os.fdopen(fd, "wb") as fh:
-                fh.write(vault.seal(secret.encode("utf-8")))
-            os.replace(tmp, path)
-        except Exception:
-            try:
-                os.unlink(tmp)
-            except OSError:
-                pass
-            raise
-        return secret
-    except Exception:
-        # Locked vault, corrupt file, unreadable disk: fresh ephemeral key.
-        # Sessions from before the restart simply invalidate - safe default.
-        return secrets.token_hex(32)
+
+def _session_secret_wrapper():
+    return _session_secret(BASE_DIR)
 
 
 from starlette.middleware.sessions import SessionMiddleware
-app.add_middleware(SessionMiddleware, secret_key=_session_secret(),
+app.add_middleware(SessionMiddleware, secret_key=_session_secret_wrapper(),
                    session_cookie="mh_session", max_age=30 * 24 * 3600,
                    same_site="lax", https_only=_MH_PUBLIC)
 
 
 def _api_token():
-    """Mutation token (Jupyter-style). Env wins, else random per boot -
-    printed nowhere, fetched by the same-origin UI via /api/client-config."""
-    import os
-    import secrets
-    return os.environ.get("MH_API_TOKEN") or secrets.token_hex(16)
+    return make_api_token()
 
 
 API_TOKEN = _api_token()
 
-
-def _is_loopback_host(host):
-    if not host or "," in host:
-        return False
-    try:
-        authority = urlsplit("//" + host)
-        name = authority.hostname
-        port = authority.port
-    except ValueError:
-        return False
-    if not name or (port is not None and not 1 <= port <= 65535):
-        return False
-    if name.lower() == "localhost":
-        return True
-    import ipaddress
-    try:
-        address = ipaddress.ip_address(name)
-        mapped = getattr(address, "ipv4_mapped", None)
-        return address.is_loopback or bool(mapped and mapped.is_loopback)
-    except ValueError:
-        return False
-
-
-def _is_loopback_client(request):
-    client = request.client
-    if not client or not client.host:
-        return False
-    import ipaddress
-    try:
-        address = ipaddress.ip_address(client.host.split("%", 1)[0])
-        mapped = getattr(address, "ipv4_mapped", None)
-        return address.is_loopback or bool(mapped and mapped.is_loopback)
-    except ValueError:
-        return False
-
-
-def _token_ok(candidate):
-    """Constant-time compare, so a wrong token cannot be discovered by
-    timing the response."""
-    import hmac as _hmac
-    return _hmac.compare_digest(candidate, API_TOKEN)
-
-
-@app.middleware("http")
-async def _api_guard(request, call_next):
-    """DNS-rebinding + CSRF guard for the API, and the ONLY place CORS is
-    granted. Predictable loopback ports are trivially probed, so:
-
-      * local mode checks both the actual peer address and loopback Host
-      * state-changing calls need the per-boot token (header, or the
-        server-generated form action for proxied forms)
-      * browser API calls must be same-origin; proxy GETs also require a
-        same-origin Fetch Metadata signal when Origin is omitted
-    """
-    if request.url.path.startswith("/api/"):
-        # Tryb publiczny (MH_PUBLIC=1): aplikacja tylko-do-odczytu.
-        if _MH_PUBLIC and request.method in ("POST", "PUT", "PATCH", "DELETE"):
-            return JSONResponse({"error": "read-only mode (MH_PUBLIC=1)"}, status_code=403)
-        if not _MH_PUBLIC:
-            if not _is_loopback_client(request):
-                return JSONResponse({"error": "loopback client only"}, status_code=403)
-            if not _is_loopback_host(request.headers.get("host")):
-                return JSONResponse({"error": "loopback host only"}, status_code=403)
-
-        origin = request.headers.get("origin")
-        fetch_site = request.headers.get("sec-fetch-site", "").lower()
-        same_origin = bool(origin and _is_own_origin(origin, request))
-        if origin and not same_origin:
-            return JSONResponse({"error": "cross-origin blocked"}, status_code=403)
-        if fetch_site and fetch_site not in ("same-origin", "none"):
-            return JSONResponse({"error": "cross-origin blocked"}, status_code=403)
-
-        token = request.headers.get("x-mh-token", "")
-        if not token and request.url.path == "/api/clean":
-            token = request.query_params.get("token", "")
-        token_valid = bool(token and _token_ok(token))
-
-        # A proxy fetch stores upstream cookies, so even GET must prove that
-        # the caller is this app's page, not a cross-site image/iframe.
-        if (request.url.path in ("/api/clean", "/api/img")
-                and request.method == "GET"
-                and not (same_origin or fetch_site == "same-origin" or token_valid)):
-            return JSONResponse({"error": "same-origin proxy request required"}, status_code=403)
-
-        if request.method not in ("GET", "HEAD", "OPTIONS"):
-            if not token_valid:
-                return JSONResponse({"error": "missing or bad api token"}, status_code=403)
-        if (_MH_PUBLIC and not (same_origin or fetch_site == "same-origin"
-                                or token_valid)):
-            return JSONResponse({"error": "same-origin or api token required"}, status_code=403)
-    response = await call_next(request)
-    origin = request.headers.get("origin")
-    if origin and _is_own_origin(origin, request):
-        response.headers["Access-Control-Allow-Origin"] = origin
-        response.headers["Vary"] = "Origin"
-        if request.method == "OPTIONS" and request.url.path.startswith("/api/"):
-            response.headers["Access-Control-Allow-Methods"] = "GET, POST, DELETE, OPTIONS"
-            response.headers["Access-Control-Allow-Headers"] = "Content-Type, X-MH-Token"
-            response.headers["Access-Control-Max-Age"] = "600"
-    return response
-
-
-def _is_own_origin(origin, request):
-    try:
-        parsed_origin = urlsplit(origin)
-        request_host = urlsplit("//" + request.headers.get("host", ""))
-        origin_host = parsed_origin.hostname
-        host = request_host.hostname
-        origin_port = parsed_origin.port
-        host_port = request_host.port
-    except ValueError:
-        return False
-    if (parsed_origin.username is not None or parsed_origin.password is not None
-            or parsed_origin.path not in ("", "/")
-            or parsed_origin.query or parsed_origin.fragment
-            or not origin_host or not host or origin_host.lower() != host.lower()):
-        return False
-    if host_port is not None:
-        if origin_port != host_port:
-            return False
-    elif origin_port not in (None, 80, 443):
-        return False
-    if _MH_PUBLIC:
-        return parsed_origin.scheme in ("http", "https")
-    expected_port = request.url.port or (443 if request.url.scheme == "https" else 80)
-    actual_port = origin_port or (443 if parsed_origin.scheme == "https" else 80)
-    return parsed_origin.scheme == request.url.scheme and actual_port == expected_port
-
+_api_guard = create_api_guard(
+    get_api_token=lambda: API_TOKEN,
+    get_mh_public=lambda: _MH_PUBLIC,
+)
+app.middleware("http")(_api_guard)
 
 @app.get("/api/client-config")
 async def client_config():
     """Token + port for the same-origin UI, guarded by peer and origin checks."""
     return {"token": API_TOKEN, "port": getattr(app.state, "port", 8765)}
 
-DB_PATH = f"sqlite:///{BASE_DIR / 'matrixhunt.db'}"
+# DB_PATH imported from config
 SessionFactory = init_db(DB_PATH)
 
 def save_deals_to_db(deals, refresh_sources=()):
@@ -1373,96 +1209,8 @@ async def lifespan(app):
 app.router.lifespan_context = lifespan
 
 
-def probe_app(port):
-    """Who lives on 127.0.0.1:port? 'matrixhunt', 'foreign' or 'closed'.
-
-    TCP first: a cheap connect tells us the port is even taken. Only then
-    is HTTP worth probing - doing it the other way round burned two full
-    HTTP timeouts on every non-HTTP listener and mislabelled a port with a
-    full accept backlog as 'closed'."""
-    import socket as _socket
-    try:
-        s = _socket.create_connection(("127.0.0.1", port), timeout=1)
-        s.close()
-    except OSError:
-        return "closed"
-
-    import json as _json
-    from urllib.request import urlopen as _urlopen
-    try:
-        with _urlopen(f"http://127.0.0.1:{port}/api/stats", timeout=2) as r:
-            d = _json.load(r)
-            if isinstance(d, dict) and "total" in d and "sources" in d:
-                return "matrixhunt"
-    except Exception:
-        pass
-    try:
-        with _urlopen(f"http://127.0.0.1:{port}/", timeout=2) as r:
-            body = r.read(4000).decode("utf-8", "replace")
-            if "MATRIXHUNT" in body:
-                return "matrixhunt"
-    except Exception:
-        pass
-    return "foreign"
-
-
-def find_port(start=None, tries=20):
-    """First free loopback port. Occupied ones are identified out loud:
-    another MatrixHunt or a foreign app - either way we move on."""
-    import os as _os
-    import socket as _socket
-    if start is None:
-        env_port = _os.environ.get("MH_PORT", "").strip()
-        if env_port:
-            try:
-                start = int(env_port)
-            except ValueError:
-                raise SystemExit(f"MH_PORT musi być liczbą, dostano: {env_port!r}")
-        else:
-            start = 8765
-    if not (1 <= start <= 65535):
-        raise SystemExit(f"MH_PORT poza zakresem 1-65535: {start}")
-    for port in range(start, min(start + tries, 65536)):
-        s = _socket.socket()
-        try:
-            s.bind(("127.0.0.1", port))
-            s.close()
-            if port != start:
-                print(f"Port {start} busy, using {port} instead.")
-            return port
-        except OSError:
-            try:
-                owner = probe_app(port)
-            except Exception:
-                owner = "unknown"
-            if owner == "matrixhunt":
-                print(f"MatrixHunt już działa na porcie {port}. Zatrzymaj istniejącą instancję albo użyj innego portu.")
-                raise SystemExit(1)
-            print(f"Na porcie {port} działa inna aplikacja ({owner}). Szukam wolnego portu…")
-        finally:
-            try:
-                s.close()
-            except Exception:
-                pass
-    raise RuntimeError("no free loopback port found")
-
-
 def _lock_cors_to_port(port):
-    """Pin CORS to the port we actually bound.
-
-    The original regex allowed ANY loopback port, so a page served by any
-    other local app (localhost:9999) could read /api/client-config and then
-    drive every state-changing endpoint with the token - a local-origin
-    hijack. The UI is served same-origin, so it never needed CORS at all;
-    this only keeps a dev server on the same port working.
-    """
-    from starlette.middleware.cors import CORSMiddleware
-    for mw in app.user_middleware:
-        if mw.cls is CORSMiddleware:
-            mw.kwargs["allow_origin_regex"] = rf"http://(localhost|127\.0\.0\.1):{port}"
-            mw.kwargs["allow_origins"] = []
-            return True
-    return False
+    return lock_cors_to_port(app, port)
 
 
 if __name__ == "__main__":
