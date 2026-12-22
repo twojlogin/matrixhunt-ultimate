@@ -54,14 +54,7 @@
             border: 1px solid var(--green); padding: 8px 12px;
             font-size: 0.8em; background: var(--dim);
         }
-        .back-link {
-            position: fixed; bottom: 15px; left: 15px; z-index: 10;
-            text-decoration: none; color: var(--green);
-            border: 1px solid var(--green); padding: 8px 15px;
-            background: var(--card); font-family: var(--font);
-            font-size: 0.85em;
-        }
-        .back-link:hover { background: var(--green); color: var(--on-accent); }
+
 
         footer a:hover { text-decoration: underline; }
         @media (max-width: 768px) {
