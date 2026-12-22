@@ -609,7 +609,9 @@ _STRONY = [ROOT / "frontend" / "index.jsx",
            ROOT / "tools" / "pages" / "db.html",
            ROOT / "tools" / "pages" / "uwagi.html",
            ROOT / "tools" / "pages" / "bookmarks.html",
-           ROOT / "tools" / "pages" / "wiki.html"]
+           ROOT / "tools" / "pages" / "wiki.html",
+           ROOT / "tools" / "pages" / "sprzet.html",
+           ROOT / "tools" / "pages" / "muzeum.html"]
 
 
 def test_Q18_kazda_strona_ma_kanoniczne_10_linkow():
