@@ -1,16 +1,5 @@
-        :root {
-            --green: #0f0;
-            --muted: #0a0;
-            --cyan: #0ff;
-            --text: #0f0;
-            --bg: #000;
-            --card: rgba(0,20,0,0.85);
-            --border: #0f0;
-            --dim: rgba(0,255,0,0.15);
-            --glow: 0 0 10px #0f0, 0 0 20px rgba(0,255,0,0.3);
-            --font: 'Courier New', monospace;
-        }
-        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
         html, body { height: 100%; }
         body {
             background: var(--bg);
