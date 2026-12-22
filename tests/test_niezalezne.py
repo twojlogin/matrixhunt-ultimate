@@ -580,10 +580,16 @@ def test_Q17_deszcz_tylko_w_site_js():
             zle.append(p.name)
     assert not zle, zle
     for p in _WSPOLNE:
-        if p.name == "offers.html":
-            continue  # powłoka: deszcz leci z offers.js
+        if p.name in ("offers.html", "index.html"):
+            continue  # powłoki: deszcz leci z offers.js / index.js
         t = p.read_text(encoding="utf-8")
-        assert "window.MH.matrixRain()" in t, f"{p.name} nie woła site.js"
+        if "window.MH.matrixRain()" in t:
+            continue
+        # rozbite strony: logika w /tools/assets/<name>.js
+        asset = ROOT / "tools" / "assets" / (p.stem + ".js")
+        if asset.exists() and "window.MH.matrixRain()" in asset.read_text(encoding="utf-8"):
+            continue
+        assert False, f"{p.name} nie woła site.js"
     for p in _WSPOLNE:
         if p.suffix == ".jsx":
             continue
@@ -594,7 +600,7 @@ def test_Q17_deszcz_tylko_w_site_js():
 # ============================================================ Q18: spójna nawigacja i filtr źródeł
 _KANON = ["/", "/offers", "/view", "/db", "/retro", "/pad",
           "/wiki", "/bookmarks", "/flash", "/uwagi"]
-_STRONY = [ROOT / "frontend" / "index.html",
+_STRONY = [ROOT / "frontend" / "index.jsx",
            ROOT / "frontend" / "offers.jsx",
            ROOT / "frontend" / "pad_test.html",
            ROOT / "tools" / "pages" / "retro.html",
