@@ -28,6 +28,7 @@ Przydatne warianty:
 ```bash
 MH_PORT=9010 ./run.sh      # własny port
 ./run.sh --clean           # usuwa stare .venv i stawia środowisko od nowa
+./run.sh --upgrade         # aktualizuje zależności z requirements.txt przed startem
 ./bootstrap.sh --clean     # samo przygotowanie/odbudowa środowiska (bez startu)
 ./status.sh                # czy MatrixHunt działa (też instancja z weryfikuj.sh)
 ./stop.sh                  # zatrzymuje działającą instancję
@@ -127,6 +128,7 @@ Useful variants:
 ```bash
 MH_PORT=9010 ./run.sh      # custom port
 ./run.sh --clean           # remove old .venv and rebuild environment from scratch
+./run.sh --upgrade         # upgrade dependencies from requirements.txt before start
 ./bootstrap.sh --clean     # prepare/rebuild environment only (no app start)
 ./status.sh                # check if MatrixHunt is running (including weryfikuj.sh instance)
 ./stop.sh                  # stop running instance
