@@ -1,6 +1,4 @@
-  :root { --green:#0f0; --muted:rgba(0,255,0,.65); --border:rgba(0,255,0,.28); --card:rgba(0,18,0,.88); --bg:#000; --font:'Courier New',monospace; --warn:#ffcf6a; }
-  * { box-sizing:border-box; margin:0; padding:0; }
-  body { background:var(--bg); color:var(--green); font-family:var(--font); min-height:100vh; padding:20px 14px 60px; line-height:1.7; }
+  body { padding:20px 14px 60px; line-height:1.7; }
   .wrap { max-width:900px; margin:0 auto; }
   nav { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:24px; padding-bottom:14px; border-bottom:1px solid var(--border); }
   nav a { color:var(--green); text-decoration:none; font-size:.75rem; letter-spacing:1px; border:1px solid var(--border); padding:7px 10px; background:var(--card-bg); }
