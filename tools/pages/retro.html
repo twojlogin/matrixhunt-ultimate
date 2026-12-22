@@ -7,7 +7,6 @@
     <meta name="description" content="Detect your hardware, find out which retro systems you can emulate, and get matched with the best emulator.">
     <script>try{var _l=localStorage.getItem('mh_lang');if(_l!=='pl'&&_l!=='en'){_l=(navigator.language||'en').toLowerCase().indexOf('pl')===0?'pl':'en';}document.documentElement.setAttribute('data-lang',_l);}catch(e){document.documentElement.setAttribute('data-lang','en');}</script>
     <script>try{var _t=localStorage.getItem('mh_theme');document.documentElement.setAttribute('data-theme',_t==='matrix'||_t==='night'||_t==='day'?_t:'night')}catch(e){document.documentElement.setAttribute('data-theme','night')}</script>
-    <link rel="stylesheet" href="/tools/assets/pages-base.css">
     <link rel="stylesheet" href="/tools/assets/retro.css">
 </head>
     <link rel="stylesheet" href="/tools/assets/theme.css">
@@ -20,20 +19,6 @@
             <h1>RETRO HUB</h1>
             <div class="lead">Emulatory, archiwa, narzędzia i skan kompatybilności // MATRIXHUNT</div>
         </header>
-        <nav class="mh-nav">
-            <a href="/">DASHBOARD</a>
-            <a href="/offers">OFERTY</a>
-            <a href="/view">WIDOK</a>
-            <a href="/db">DB</a>
-            <a href="/sprzet">SPRZĘT</a>
-            <a href="/retro" class="active">RETRO</a>
-            <a href="/pad">PAD</a>
-            <a href="/wiki">WIKI</a>
-            <a href="/bookmarks">BOOKMARKS</a>
-            <a href="/flash">FLASH</a>
-            <a href="/uwagi">UWAGI</a>
-            <a href="/view#privacy">PRIVACY</a>
-        </nav>
 
         <div class="nav-tabs">
             <button class="nav-tab active" onclick="showTab('emulators', this)" data-i18n="retro.emulators">EMULATORS</button>
@@ -179,7 +164,10 @@
             </div>
         </div>
 
-        
+        <footer>
+            <a href="/">HOME</a><a href="/offers">OFERTY</a><a href="/view">VIEW</a><a href="/db">DB</a><a href="/retro">RETRO</a><a href="/pad">PAD</a><a href="/wiki">WIKI</a><a href="/bookmarks">BOOKMARKS</a><a href="/flash">FLASH</a><a href="/uwagi">UWAGI</a><a href="/view#privacy">PRIVACY</a>
+            <div class="foot-meta">MATRIXHUNT ULTIMATE v2.0 // License: MIT // Author: h5n1<br>This software is FREE. If someone is selling it, they are scammers.</div>
+        </footer>
     </div>
     <script src="/tools/scripts/emulator-db.js"></script>
     <script src="/tools/assets/hardware-detect.js"></script>
@@ -189,18 +177,5 @@
     <script src="/tools/assets/api.js"></script>
     <script src="/tools/assets/lang.js"></script>
     <script src="/tools/assets/outbound.js"></script>
-<footer>
-  <a href="/">DASHBOARD</a>
-  <a href="/offers">OFERTY</a>
-  <a href="/view">WIDOK</a>
-  <a href="/db">DB</a>
-  <a href="/retro">RETRO</a>
-  <a href="/pad">PAD</a>
-  <a href="/wiki">WIKI</a>
-  <a href="/bookmarks">BOOKMARKS</a>
-  <a href="/flash">FLASH</a>
-  <a href="/uwagi">UWAGI</a>
-  <a href="/view#privacy">PRIVACY</a>
-</footer>
 </body>
 </html>

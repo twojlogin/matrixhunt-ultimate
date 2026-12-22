@@ -1,5 +1,7 @@
 
         const { useState, useEffect, useCallback, useRef } = React;
+  const NAV_L = { color:'#0f0', textDecoration:'none', fontSize:'0.72em', letterSpacing:1,
+                 border:'1px solid var(--border)', padding:'6px 12px' };
 
         // Jeden deszcz z tools/site.js (było wklejone w 6 plików).
         window.MH.matrixRain();
@@ -312,6 +314,19 @@
             return (
                 <>
                     <header>
+                        <nav style={{display:'flex', gap:14, flexWrap:'wrap', marginBottom:14,
+                                     paddingBottom:10, borderBottom:'1px solid var(--border)'}}>
+                            <a href="/"          style={NAV_L}>START</a>
+                            <a href="/offers"    style={{...NAV_L, borderColor:'#0f0'}}>OFERTY</a>
+                            <a href="/view"      style={NAV_L}>VIEW</a>
+                            <a href="/db"        style={NAV_L}>DB</a>
+                            <a href="/retro"     style={NAV_L}>RETRO</a>
+                            <a href="/pad"       style={NAV_L}>PAD</a>
+                            <a href="/wiki"      style={NAV_L}>WIKI</a>
+                            <a href="/bookmarks" style={NAV_L}>BOOKMARKS</a>
+                            <a href="/flash"     style={NAV_L}>FLASH</a>
+                            <a href="/uwagi"     style={NAV_L}>UWAGI</a>
+                        </nav>
                         <h1>MATRIXHUNT ULTIMATE</h1>
                         <div
                             style={{fontSize:'0.7em', marginTop:8, cursor:'pointer', opacity: nsfwMode ? 1 : 0.4, letterSpacing:2}}
@@ -334,21 +349,6 @@
                             </div>
                         )}
                     </header>
-
-                    <nav className="topnav">
-                        <a href="/">DASHBOARD</a>
-                        <a href="/offers" className="active">OFERTY</a>
-                        <a href="/view">WIDOK</a>
-                        <a href="/db">DB</a>
-                        <a href="/sprzet">SPRZĘT</a>
-                        <a href="/retro">RETRO</a>
-                        <a href="/pad">PAD</a>
-                        <a href="/wiki">WIKI</a>
-                        <a href="/bookmarks">BOOKMARKS</a>
-                        <a href="/flash">FLASH</a>
-                        <a href="/uwagi">UWAGI</a>
-                        <a href="/view#privacy">PRIVACY</a>
-                    </nav>
 
                     <div className="stats-bar">
                         <span>{T.offers}: {stats.total || offers.length}</span>

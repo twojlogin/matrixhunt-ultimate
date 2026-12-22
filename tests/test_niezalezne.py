@@ -585,7 +585,6 @@ def test_Q17_deszcz_tylko_w_site_js():
         t = p.read_text(encoding="utf-8")
         if "window.MH.matrixRain()" in t:
             continue
-        # rozbite strony: logika w /tools/assets/<name>.js
         asset = ROOT / "tools" / "assets" / (p.stem + ".js")
         if asset.exists() and "window.MH.matrixRain()" in asset.read_text(encoding="utf-8"):
             continue

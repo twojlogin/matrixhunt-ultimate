@@ -339,9 +339,9 @@
                     </header>
 
                     <nav className="topnav">
-                        <a href="/" className="active">DASHBOARD</a>
+                        <a href="/" className="active">HOME</a>
                         <a href="/offers">OFERTY</a>
-                        <a href="/view">WIDOK</a>
+                        <a href="/view">VIEW</a>
                         <a href="/db">DB</a>
                         <a href="/sprzet">SPRZĘT</a>
                         <a href="/retro">RETRO</a>
