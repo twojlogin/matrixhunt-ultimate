@@ -4,14 +4,6 @@ const {
   useCallback,
   useRef
 } = React;
-const NAV_L = {
-  color: '#0f0',
-  textDecoration: 'none',
-  fontSize: '0.72em',
-  letterSpacing: 1,
-  border: '1px solid var(--border)',
-  padding: '6px 12px'
-};
 
 // Jeden deszcz z tools/site.js (było wklejone w 6 plików).
 window.MH.matrixRain();
@@ -355,48 +347,33 @@ function App() {
   }
   const filtered = getFiltered();
   return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("header", null, /*#__PURE__*/React.createElement("nav", {
-    style: {
-      display: 'flex',
-      gap: 14,
-      flexWrap: 'wrap',
-      marginBottom: 14,
-      paddingBottom: 10,
-      borderBottom: '1px solid var(--border)'
-    }
+    className: "topnav"
   }, /*#__PURE__*/React.createElement("a", {
-    href: "/",
-    style: NAV_L
-  }, "START"), /*#__PURE__*/React.createElement("a", {
+    href: "/"
+  }, "DASHBOARD"), /*#__PURE__*/React.createElement("a", {
     href: "/offers",
-    style: {
-      ...NAV_L,
-      borderColor: '#0f0'
-    }
+    className: "active"
   }, "OFERTY"), /*#__PURE__*/React.createElement("a", {
-    href: "/view",
-    style: NAV_L
-  }, "VIEW"), /*#__PURE__*/React.createElement("a", {
-    href: "/db",
-    style: NAV_L
+    href: "/view"
+  }, "WIDOK"), /*#__PURE__*/React.createElement("a", {
+    href: "/db"
   }, "DB"), /*#__PURE__*/React.createElement("a", {
-    href: "/retro",
-    style: NAV_L
+    href: "/sprzet"
+  }, "SPRZ\u0118T"), /*#__PURE__*/React.createElement("a", {
+    href: "/retro"
   }, "RETRO"), /*#__PURE__*/React.createElement("a", {
-    href: "/pad",
-    style: NAV_L
+    href: "/pad"
   }, "PAD"), /*#__PURE__*/React.createElement("a", {
-    href: "/wiki",
-    style: NAV_L
+    href: "/wiki"
   }, "WIKI"), /*#__PURE__*/React.createElement("a", {
-    href: "/bookmarks",
-    style: NAV_L
+    href: "/bookmarks"
   }, "BOOKMARKS"), /*#__PURE__*/React.createElement("a", {
-    href: "/flash",
-    style: NAV_L
+    href: "/flash"
   }, "FLASH"), /*#__PURE__*/React.createElement("a", {
-    href: "/uwagi",
-    style: NAV_L
-  }, "UWAGI")), /*#__PURE__*/React.createElement("h1", null, "MATRIXHUNT ULTIMATE"), /*#__PURE__*/React.createElement("div", {
+    href: "/uwagi"
+  }, "UWAGI"), /*#__PURE__*/React.createElement("a", {
+    href: "/view#privacy"
+  }, "PRIVACY")), /*#__PURE__*/React.createElement("h1", null, "MATRIXHUNT ULTIMATE"), /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: '0.7em',
       marginTop: 8,

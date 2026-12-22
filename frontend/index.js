@@ -380,11 +380,11 @@ function App() {
   }, /*#__PURE__*/React.createElement("a", {
     href: "/",
     className: "active"
-  }, "HOME"), /*#__PURE__*/React.createElement("a", {
+  }, "DASHBOARD"), /*#__PURE__*/React.createElement("a", {
     href: "/offers"
   }, "OFERTY"), /*#__PURE__*/React.createElement("a", {
     href: "/view"
-  }, "VIEW"), /*#__PURE__*/React.createElement("a", {
+  }, "WIDOK"), /*#__PURE__*/React.createElement("a", {
     href: "/db"
   }, "DB"), /*#__PURE__*/React.createElement("a", {
     href: "/sprzet"

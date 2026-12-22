@@ -253,3 +253,50 @@
             header h1 { font-size: 1em; letter-spacing: 2px; }
             .stats-bar { flex-direction: column; gap: 5px; }
         }
+
+/* Shared topnav (index/offers) */
+.topnav {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px;
+            border: 2px solid var(--border);
+            margin: 15px 0 0;
+            background: var(--card-bg);
+            flex-wrap: wrap;
+            box-shadow: var(--glow);
+        }
+        .topnav a {
+            color: var(--green);
+            text-decoration: none;
+            border: 1px solid var(--border);
+            padding: 6px 12px;
+            font-size: 0.8em;
+            letter-spacing: 2px;
+            font-weight: bold;
+            background: transparent;
+        }
+        .topnav a:hover, .topnav a.active {
+            background: var(--green);
+            color: var(--on-accent);
+        }
+        @media (max-width: 800px) {
+            .topnav {
+                display: grid;
+                grid-template-columns: repeat(5, minmax(0, 1fr));
+                gap: 6px;
+            }
+            .topnav a { text-align: center; letter-spacing: 1px; padding: 8px 4px; }
+        }
+        @media (max-width: 480px) {
+            .stats-bar span { white-space: normal; overflow-wrap: anywhere; }
+            .topnav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .topnav a:last-child { grid-column: 2; }
+            footer {
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 8px 12px;
+            }
+        }
+
