@@ -1,0 +1,8 @@
+/* Shared base for /tools/pages/*.html (loaded before page CSS). */
+:root { --font: 'Courier New', monospace; }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: var(--bg); color: var(--text); font-family: var(--font); min-height: 100vh; }
+canvas#matrix-bg, .scanlines { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+canvas#matrix-bg { z-index: 0; }
+.scanlines { z-index: 1; }
+a { color: var(--green); }
