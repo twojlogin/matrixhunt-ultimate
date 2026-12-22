@@ -346,34 +346,7 @@ function App() {
     return list;
   }
   const filtered = getFiltered();
-  return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("header", null, /*#__PURE__*/React.createElement("nav", {
-    className: "topnav"
-  }, /*#__PURE__*/React.createElement("a", {
-    href: "/"
-  }, "DASHBOARD"), /*#__PURE__*/React.createElement("a", {
-    href: "/offers",
-    className: "active"
-  }, "OFERTY"), /*#__PURE__*/React.createElement("a", {
-    href: "/view"
-  }, "WIDOK"), /*#__PURE__*/React.createElement("a", {
-    href: "/db"
-  }, "DB"), /*#__PURE__*/React.createElement("a", {
-    href: "/sprzet"
-  }, "SPRZ\u0118T"), /*#__PURE__*/React.createElement("a", {
-    href: "/retro"
-  }, "RETRO"), /*#__PURE__*/React.createElement("a", {
-    href: "/pad"
-  }, "PAD"), /*#__PURE__*/React.createElement("a", {
-    href: "/wiki"
-  }, "WIKI"), /*#__PURE__*/React.createElement("a", {
-    href: "/bookmarks"
-  }, "BOOKMARKS"), /*#__PURE__*/React.createElement("a", {
-    href: "/flash"
-  }, "FLASH"), /*#__PURE__*/React.createElement("a", {
-    href: "/uwagi"
-  }, "UWAGI"), /*#__PURE__*/React.createElement("a", {
-    href: "/view#privacy"
-  }, "PRIVACY")), /*#__PURE__*/React.createElement("h1", null, "MATRIXHUNT ULTIMATE"), /*#__PURE__*/React.createElement("div", {
+  return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("header", null, /*#__PURE__*/React.createElement("h1", null, "MATRIXHUNT ULTIMATE"), /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: '0.7em',
       marginTop: 8,
@@ -400,7 +373,34 @@ function App() {
       opacity: 0.7,
       letterSpacing: 1
     }
-  }, "NSFW content is optional, hidden by default, and not hosted by this software. Users are responsible for complying with local laws.")), /*#__PURE__*/React.createElement("div", {
+  }, "NSFW content is optional, hidden by default, and not hosted by this software. Users are responsible for complying with local laws.")), /*#__PURE__*/React.createElement("nav", {
+    className: "topnav"
+  }, /*#__PURE__*/React.createElement("a", {
+    href: "/"
+  }, "DASHBOARD"), /*#__PURE__*/React.createElement("a", {
+    href: "/offers",
+    className: "active"
+  }, "OFERTY"), /*#__PURE__*/React.createElement("a", {
+    href: "/view"
+  }, "WIDOK"), /*#__PURE__*/React.createElement("a", {
+    href: "/db"
+  }, "DB"), /*#__PURE__*/React.createElement("a", {
+    href: "/sprzet"
+  }, "SPRZ\u0118T"), /*#__PURE__*/React.createElement("a", {
+    href: "/retro"
+  }, "RETRO"), /*#__PURE__*/React.createElement("a", {
+    href: "/pad"
+  }, "PAD"), /*#__PURE__*/React.createElement("a", {
+    href: "/wiki"
+  }, "WIKI"), /*#__PURE__*/React.createElement("a", {
+    href: "/bookmarks"
+  }, "BOOKMARKS"), /*#__PURE__*/React.createElement("a", {
+    href: "/flash"
+  }, "FLASH"), /*#__PURE__*/React.createElement("a", {
+    href: "/uwagi"
+  }, "UWAGI"), /*#__PURE__*/React.createElement("a", {
+    href: "/view#privacy"
+  }, "PRIVACY")), /*#__PURE__*/React.createElement("div", {
     className: "stats-bar"
   }, /*#__PURE__*/React.createElement("span", null, T.offers, ": ", stats.total || offers.length), /*#__PURE__*/React.createElement("span", null, T.sources, ": ", typeof stats.sources === 'object' ? Object.keys(stats.sources).length : stats.sources || '—'), /*#__PURE__*/React.createElement("span", null, T.updated, ": ", stats.last_update || stats.lastUpdate || '—'), loading && /*#__PURE__*/React.createElement("span", {
     style: {

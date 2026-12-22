@@ -312,20 +312,6 @@
             return (
                 <>
                     <header>
-                        <nav className="topnav">
-                            <a href="/">DASHBOARD</a>
-                            <a href="/offers" className="active">OFERTY</a>
-                            <a href="/view">WIDOK</a>
-                            <a href="/db">DB</a>
-                            <a href="/sprzet">SPRZĘT</a>
-                            <a href="/retro">RETRO</a>
-                            <a href="/pad">PAD</a>
-                            <a href="/wiki">WIKI</a>
-                            <a href="/bookmarks">BOOKMARKS</a>
-                            <a href="/flash">FLASH</a>
-                            <a href="/uwagi">UWAGI</a>
-                            <a href="/view#privacy">PRIVACY</a>
-                        </nav>
                         <h1>MATRIXHUNT ULTIMATE</h1>
                         <div
                             style={{fontSize:'0.7em', marginTop:8, cursor:'pointer', opacity: nsfwMode ? 1 : 0.4, letterSpacing:2}}
@@ -348,6 +334,21 @@
                             </div>
                         )}
                     </header>
+
+                    <nav className="topnav">
+                        <a href="/">DASHBOARD</a>
+                        <a href="/offers" className="active">OFERTY</a>
+                        <a href="/view">WIDOK</a>
+                        <a href="/db">DB</a>
+                        <a href="/sprzet">SPRZĘT</a>
+                        <a href="/retro">RETRO</a>
+                        <a href="/pad">PAD</a>
+                        <a href="/wiki">WIKI</a>
+                        <a href="/bookmarks">BOOKMARKS</a>
+                        <a href="/flash">FLASH</a>
+                        <a href="/uwagi">UWAGI</a>
+                        <a href="/view#privacy">PRIVACY</a>
+                    </nav>
 
                     <div className="stats-bar">
                         <span>{T.offers}: {stats.total || offers.length}</span>
