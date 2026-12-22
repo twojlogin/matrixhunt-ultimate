@@ -9,7 +9,7 @@
         * { margin:0; padding:0; box-sizing:border-box; }
         body {
             background: var(--bg);
-            color: var(--green);
+            color: var(--text);
             font-family: var(--font);
             min-height: 100vh;
         }
@@ -32,7 +32,7 @@
             text-shadow: var(--glow);
             border: 2px solid var(--green);
             display: inline-block; padding: 10px 30px;
-            background: rgba(0,20,0,0.9);
+            background: var(--card-bg);
         }
         .section-title {
             font-size: 1.2em; letter-spacing: 4px;
@@ -85,7 +85,7 @@
         .back-link:hover { background: var(--green); color: var(--on-accent); }
         footer {
             text-align: center; padding: 30px 0 10px;
-            border-top: 1px solid rgba(0,255,0,0.3); margin-top: 30px;
+            border-top: 1px solid var(--dim); margin-top: 30px;
         }
         footer a { color: var(--green); text-decoration: none; margin: 0 12px; font-size: 0.85em; }
         footer a:hover { text-decoration: underline; }

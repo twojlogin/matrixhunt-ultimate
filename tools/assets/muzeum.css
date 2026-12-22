@@ -7,7 +7,7 @@
         .container { position:relative; z-index:2; max-width:1100px; margin:0 auto; padding:20px 15px 60px; }
         header { text-align:center; padding:20px 0; }
         header h1 { font-size:1.9em; letter-spacing:6px; text-shadow:var(--glow);
-            border:2px solid var(--green); display:inline-block; padding:10px 30px; background:rgba(0,20,0,0.9); }
+            border:2px solid var(--green); display:inline-block; padding:10px 30px; background:var(--card-bg); }
         .sub { text-align:center; font-size:0.8em; opacity:0.75; max-width:760px; margin:12px auto 0; line-height:1.7; }
         .section-title { font-size:1.1em; letter-spacing:4px; border-bottom:1px solid var(--green);
             padding-bottom:5px; margin:28px 0 14px; text-shadow:var(--glow); }
@@ -17,7 +17,7 @@
         .okaz { border:1px solid var(--green); background:var(--card); padding:12px 14px; margin-bottom:10px; }
         .okaz .meta { font-size:0.78em; opacity:0.75; letter-spacing:1px; word-break:break-all; }
         .okaz .tag { display:inline-block; border:1px solid var(--green); padding:1px 7px; margin-right:6px; font-size:0.75em; }
-        .okaz pre { margin-top:8px; padding:8px; background:rgba(0,0,0,0.55);
+        .okaz pre { margin-top:8px; padding:8px; background:var(--card-bg);
             border-left:2px solid var(--green); white-space:pre-wrap; word-break:break-all;
             font-size:0.82em; max-height:220px; overflow:auto; opacity:0.9; }
         .empty { opacity:0.6; padding:20px 0; }
